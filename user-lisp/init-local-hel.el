@@ -78,7 +78,7 @@
     "C-c d d" "Kill whole line"       "C-c d w" "Delete trailing whitespace"
     "C-c d D" "Duplicate line"        "C-c d n" "Create a Denote note"
     "C-c d r" "Rename Denote file"    "C-c d i" "Dired"
-    "C-c d p" "Show current directory"
+    "C-c d p" "Show current directory" "C-c d j" "Join lines, no space"
     "C-c g" "git / translate / proofread / ghostel"
     "C-c g s" "VC status"             "C-c g i" "VC next action"
     "C-c g d" "Git diff working tree" "C-c g u" "Git push"
@@ -161,7 +161,7 @@ at once."
 ;; The commands of init-local-commands.el load on first use.
 (dolist (command '(my/save-all-buffers my/copy-buffer-file-name my/insert-timestamp
                    my/ediff-current-with-other-window my/delete-other-windows
-                   my/delete-window))
+                   my/delete-window my/join-lines))
   (autoload command "init-local-commands" nil t))
 
 ;; / in Dired runs this command.  A terminal-only session does not load its module.
@@ -213,6 +213,7 @@ at once."
  "C-c d d" #'kill-whole-line
  "C-c d w" #'delete-trailing-whitespace
  "C-c d D" #'duplicate-dwim
+ "C-c d j" #'my/join-lines
  "C-c d i" #'dired
  "C-c d p" #'pwd
 

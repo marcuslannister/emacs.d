@@ -5,6 +5,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 ## Unreleased
 
 ### Added
+- `SPC d j` (`C-c d j`) joins the selected lines with no space between them, so a URL that was split over lines becomes whole again. With one line or no selection, it joins the current line and the next line.
 - `SPC o g a` (`C-c o g a`) moves the heading at point, with its children, into an existing Org GTD Project. A heading with no TODO keyword gets `TODO` in the Clarify buffer. If you cancel the Project prompt, the Clarify buffer closes, so the next run copies the current heading. The Agenda task menu moved to `SPC o g A`.
 - Ghostel copies non-empty mouse selections to the clipboard when you release the mouse button.
 - In Dired, press `'` once to go to the parent directory in either Hel state.

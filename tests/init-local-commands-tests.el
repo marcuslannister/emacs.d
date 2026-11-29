@@ -109,5 +109,23 @@
       (should (= 1 (length messages)))
       (should (string-match-p "Cannot delete this window" (car messages))))))
 
+(ert-deftest init-local-commands-join-lines-removes-newlines-and-spaces ()
+  (with-temp-buffer
+    (insert "a=https  \n  %3A%2F\t\nb\nnext")
+    (my/join-lines (point-min) (- (point-max) 5))
+    (should (equal (buffer-string) "a=https%3A%2Fb\nnext")))
+  (with-temp-buffer
+    (insert "a\nb\nnext")
+    (my/join-lines (point-min) 5)
+    (should (equal (buffer-string) "ab\nnext")))
+  ;; One selected line, as Hel's x makes it, joins with the next line.
+  (with-temp-buffer
+    (transient-mark-mode 1)
+    (insert "a  \n  b\nnext")
+    (goto-char (point-min))
+    (set-mark 5)
+    (call-interactively #'my/join-lines)
+    (should (equal (buffer-string) "ab\nnext"))))
+
 (provide 'init-local-commands-tests)
 ;;; init-local-commands-tests.el ends here

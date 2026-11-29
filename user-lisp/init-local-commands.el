@@ -26,6 +26,23 @@
   (interactive)
   (insert (format-time-string "%Y%m%dT%H%M")))
 
+(defun my/join-lines (beg end)
+  "Join the lines from BEG to END with no space between them.
+Remove each newline and the spaces and tabs around it.  This joins a URL
+that a terminal or a mail wrapped.  When the region covers one line or
+less, or is not active, join the current line and the next line, like Hel's J."
+  (interactive
+   (if (and (use-region-p) (> (count-lines (region-beginning) (region-end)) 1))
+       (list (region-beginning) (region-end))
+     (list (line-beginning-position) (line-end-position 2))))
+  (save-excursion
+    (goto-char beg)
+    ;; A line selection ends after the last newline: keep that newline.
+    (let ((end (copy-marker (if (eq (char-before end) ?\n) (1- end) end))))
+      (while (re-search-forward "[ \t]*\n[ \t]*" end t)
+        (replace-match ""))
+      (set-marker end nil))))
+
 (defun my/ediff-current-with-other-window ()
   "Ediff the buffer of this window with the buffer of the next window."
   (interactive)
