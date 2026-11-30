@@ -11,7 +11,8 @@
 ;; - `git add' prints the status again, as `scmpuff init' does;
 ;; - `gdte 1 3' (or file names, or nothing for every changed file) runs Ediff on the unstaged
 ;;   changes of those files in the running Emacs, one file after another.  `gdt' in zsh runs
-;;   `git difftool', whose tool starts a terminal Emacs; that is not wanted inside Emacs.
+;;   `git difftool', whose tool starts a terminal Emacs; that is not wanted inside Emacs;
+;; - `gdtec' does the same for the staged changes, as `git difftool --cached' (zsh `gdtc').
 ;;
 ;; Every other `git' line runs git as before.  The aliases `ga', `gco', and `grs' are in
 ;; `eshell/alias'.  `gs' runs scmpuff on a pty, so the status has its colors.
@@ -25,7 +26,9 @@
 (declare-function eshell-parse-command "esh-cmd")
 (declare-function magit-toplevel "magit-git")
 (declare-function magit-unstaged-files "magit-git")
+(declare-function magit-staged-files "magit-git")
 (declare-function magit-ediff-show-unstaged "magit-ediff")
+(declare-function magit-ediff-show-staged "magit-ediff")
 
 (defun my/scmpuff--clear-env ()
   "Unset the variables $e1, $e2, ... that an earlier status set."
@@ -130,12 +133,12 @@ any other argument is a file name."
               (list (expand-file-name arg))))
           args))
 
-(defun my/scmpuff--ediff-next (files)
-  "Ediff the unstaged changes of the first of FILES, then of the rest as each session ends.
-`git difftool' also takes the files one at a time.  Magit gives its Ediff control buffer a
-local `ediff-quit-hook', so the chain uses `magit-ediff-quit-hook'.  Shortcut: that hook is
-global, so a session that you never end makes the next Magit Ediff you quit start the
-following file."
+(defun my/scmpuff--ediff-next (show files)
+  "Run SHOW on the first of FILES, then on the rest as each Ediff session ends.
+SHOW is `magit-ediff-show-unstaged' or `magit-ediff-show-staged'.  `git difftool' also takes
+the files one at a time.  Magit gives its Ediff control buffer a local `ediff-quit-hook', so
+the chain uses `magit-ediff-quit-hook'.  Shortcut: that hook is global, so a session that you
+never end makes the next Magit Ediff you quit start the following file."
   (when files
     (let ((directory default-directory))
       (when (cdr files)
@@ -144,24 +147,36 @@ following file."
                          ;; A timer runs in any buffer: Magit needs the repository here.
                          (run-at-time 0 nil (lambda ()
                                               (let ((default-directory directory))
-                                                (my/scmpuff--ediff-next (cdr files))))))))
+                                                (my/scmpuff--ediff-next show (cdr files))))))))
           (add-hook 'magit-ediff-quit-hook next 90)))
-      (magit-ediff-show-unstaged (car files)))))
+      (funcall show (car files)))))
+
+(defun my/scmpuff--ediff (staged args)
+  "Ediff the changes of the files that ARGS name: the staged ones if STAGED, else unstaged.
+ARGS are file names or numbers from `gs'; with none, every file with such changes."
+  (require 'magit-ediff)                ; Loads `magit-toplevel' and the Magit Git functions.
+  (let* ((top (or (magit-toplevel) (user-error "Not in a Git repository")))
+         (files (cond (args (mapcar (lambda (file) (file-relative-name file top))
+                                    (my/scmpuff--files
+                                     (mapcar #'eshell-stringify (flatten-tree args)))))
+                      (staged (magit-staged-files))
+                      (t (magit-unstaged-files)))))
+    (if files
+        (my/scmpuff--ediff-next
+         (if staged #'magit-ediff-show-staged #'magit-ediff-show-unstaged) files)
+      (eshell-print (if staged "No staged changes\n" "No unstaged changes\n")))
+    nil))
 
 (defun my/scmpuff-ediff (&rest args)
   "Ediff the unstaged changes of the files that ARGS name, in this Emacs.
 It is `git difftool' with Ediff in the running Emacs, not in a terminal Emacs.  ARGS are file
 names or numbers from `gs'; with none, every file that has unstaged changes."
-  (require 'magit-ediff)                ; Loads `magit-toplevel' and the Magit Git functions.
-  (let* ((top (or (magit-toplevel) (user-error "Not in a Git repository")))
-         (files (if args
-                    (mapcar (lambda (file) (file-relative-name file top))
-                            (my/scmpuff--files (mapcar #'eshell-stringify (flatten-tree args))))
-                  (magit-unstaged-files))))
-    (if files
-        (my/scmpuff--ediff-next files)
-      (eshell-print "No unstaged changes\n"))
-    nil))
+  (my/scmpuff--ediff nil args))
+
+(defun my/scmpuff-ediff-staged (&rest args)
+  "Ediff the staged changes of the files that ARGS name, in this Emacs.
+It is `git difftool --cached' in the running Emacs.  ARGS are as in `my/scmpuff-ediff'."
+  (my/scmpuff--ediff t args))
 
 (defun my/scmpuff-setup ()
   "Define the Eshell command `gs' and hook in `git' when scmpuff exists.  Never signals."
@@ -169,9 +184,11 @@ names or numbers from `gs'; with none, every file that has unstaged changes."
       (display-warning 'init-local-scmpuff "The scmpuff program is not on the PATH; scmpuff is off")
     (defalias 'eshell/gs #'my/scmpuff-status)
     (defalias 'eshell/gdte #'my/scmpuff-ediff)
+    (defalias 'eshell/gdtec #'my/scmpuff-ediff-staged)
     ;; Keep "01" and "1-3" as typed: Eshell would turn a numeric argument into a number.
     (put 'eshell/gs 'eshell-no-numeric-conversions t)
     (put 'eshell/gdte 'eshell-no-numeric-conversions t)
+    (put 'eshell/gdtec 'eshell-no-numeric-conversions t)
     (add-hook 'eshell-mode-hook #'my/scmpuff--hook-in)))
 
 (provide 'init-local-scmpuff)

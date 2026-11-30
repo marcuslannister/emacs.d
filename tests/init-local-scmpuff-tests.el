@@ -73,12 +73,16 @@
     (should-error (my/scmpuff--files '("4")) :type 'user-error)))
 
 (defmacro init-local-scmpuff-tests--with-ediff-stubs (shown &rest body)
-  "Run BODY with the Magit functions of `gdte' stubbed; push each file shown on SHOWN."
+  "Run BODY with the Magit functions of `gdte' and `gdtec' stubbed; push each file shown on SHOWN.
+A staged file is pushed as (staged . FILE)."
   (declare (indent 1))
   `(cl-letf (((symbol-function 'magit-toplevel) (lambda (&rest _) "/r/"))
              ((symbol-function 'magit-unstaged-files) (lambda (&rest _) '("u1" "u2")))
+             ((symbol-function 'magit-staged-files) (lambda (&rest _) '("s1" "s2")))
              ((symbol-function 'magit-ediff-show-unstaged)
-              (lambda (file) (push file ,shown))))
+              (lambda (file) (push file ,shown)))
+             ((symbol-function 'magit-ediff-show-staged)
+              (lambda (file) (push (cons 'staged file) ,shown))))
      ,@body))
 
 (ert-deftest init-local-scmpuff-ediff-takes-the-files-one-after-the-other ()
@@ -104,6 +108,19 @@
     (init-local-scmpuff-tests--with-ediff-stubs shown
       (my/scmpuff-ediff)
       (should (equal '("u1") shown)))))
+
+(ert-deftest init-local-scmpuff-ediff-staged-shows-the-staged-changes ()
+  (let ((process-environment (list "e1=/r/a.txt"))
+        (magit-ediff-quit-hook nil)
+        printed shown)
+    (init-local-scmpuff-tests--with-ediff-stubs shown
+      (my/scmpuff-ediff-staged)
+      (my/scmpuff-ediff-staged "1")
+      (should (equal '((staged . "a.txt") (staged . "s1")) shown))
+      (cl-letf (((symbol-function 'magit-staged-files) #'ignore)
+                ((symbol-function 'eshell-print) (lambda (text) (push text printed))))
+        (my/scmpuff-ediff-staged)))
+    (should (equal '("No staged changes\n") printed))))
 
 (ert-deftest init-local-scmpuff-ediff-says-so-when-nothing-changed ()
   (let (printed shown)
