@@ -38,6 +38,8 @@
     map)
   "A stand-in with the remaps that the real `company-mode-map' has.")
 
+(defvar corfu-map (make-sparse-keymap) "A stand-in for the global `corfu-map'.")
+
 (defconst init-local-eshell-tests--dir
   (file-name-directory (or load-file-name buffer-file-name)))
 
@@ -119,6 +121,13 @@
           (with-current-buffer buffer
             ;; The Base turns Corfu on only in `prog-mode'.
             (should corfu-on)
+            ;; RET in the popup inserts the candidate and runs the line; other modes keep theirs.
+            (should (eq #'corfu-send (lookup-key corfu-map (kbd "<return>"))))
+            (should (eq #'corfu-send (lookup-key corfu-map (kbd "RET"))))
+            ;; The Base selects the first candidate, and RET then ran `cd var/erc/', not `cd var/'.
+            (should (eq 'valid corfu-preselect)))
+          (with-temp-buffer (should-not (lookup-key corfu-map (kbd "RET"))))
+          (with-current-buffer buffer
             (should (eq #'my/eshell-redirect-to-buffer (key-binding (kbd "C-c >"))))
             (should (eq #'consult-history (key-binding (kbd "M-r"))))
             (should (equal '(pcomplete-completions-at-point cape-file)

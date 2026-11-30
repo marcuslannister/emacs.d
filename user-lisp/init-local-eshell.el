@@ -38,6 +38,7 @@
 (defvar eshell-prompt-regexp)
 (defvar eshell-in-pipeline-p)
 (defvar company-mode-map)
+(defvar corfu-map)
 (declare-function corfu-mode "corfu" (&optional arg))
 
 (defun my/eshell--script (base)
@@ -133,10 +134,15 @@ code page, and honor an explicit `coding-system-for-read'."
               corfu-count 10
               corfu-auto nil
               corfu-preview-current nil
+              ;; Select the typed input when it is valid, so `cd var/' TAB RET runs `cd var/'.
+              corfu-preselect 'valid
               completion-at-point-functions '(pcomplete-completions-at-point cape-file))
   ;; The Base turns Corfu on only in `prog-mode'.
   (when (fboundp 'corfu-mode)
-    (corfu-mode 1)))
+    (corfu-mode 1)
+    ;; RET inserts the candidate and runs the line (`cd' TAB, pick, RET); TAB only inserts.
+    (setq-local corfu-map (define-keymap :parent corfu-map
+                            "<return>" #'corfu-send "RET" #'corfu-send))))
 
 (defun my/eshell-outline-regexp ()
   "Make each prompt an outline heading."
