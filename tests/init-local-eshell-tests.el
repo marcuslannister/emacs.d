@@ -31,6 +31,13 @@
 (dolist (command '(esh-autosuggest-mode eshell-syntax-highlighting-global-mode))
   (defalias command #'ignore))
 
+(defvar company-mode-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map [remap completion-at-point] #'company-complete-common)
+    (define-key map [remap complete-symbol] #'company-complete-common)
+    map)
+  "A stand-in with the remaps that the real `company-mode-map' has.")
+
 (defconst init-local-eshell-tests--dir
   (file-name-directory (or load-file-name buffer-file-name)))
 
@@ -104,11 +111,14 @@
         (process-connection-type nil) ; the Base sets it so
         (eshell-history-file-name nil)
         (eshell-last-dir-ring-file-name nil)
-        buffer)
+        corfu-on buffer)
     (unwind-protect
         (progn
-          (setq buffer (eshell t))
+          (cl-letf (((symbol-function 'corfu-mode) (lambda (&rest _) (setq corfu-on t))))
+            (setq buffer (eshell t)))
           (with-current-buffer buffer
+            ;; The Base turns Corfu on only in `prog-mode'.
+            (should corfu-on)
             (should (eq #'my/eshell-redirect-to-buffer (key-binding (kbd "C-c >"))))
             (should (eq #'consult-history (key-binding (kbd "M-r"))))
             (should (equal '(pcomplete-completions-at-point cape-file)
@@ -119,6 +129,11 @@
             (should (memq #'my/eshell-eza-named-command eshell-named-command-hook))))
       (when (buffer-live-p buffer) (kill-buffer buffer))
       (delete-directory eshell-directory-name t))))
+
+(ert-deftest init-local-eshell-company-leaves-tab-to-completion-at-point ()
+  ;; esh-autosuggest turns on company, whose remap made TAB say "No completion found".
+  (should-not (lookup-key company-mode-map [remap completion-at-point]))
+  (should-not (lookup-key company-mode-map [remap complete-symbol])))
 
 (ert-deftest init-local-eshell-eza-needs-dot-detects-missing-paths ()
   (dolist (args '(nil

@@ -37,6 +37,8 @@
 (defvar eshell-hist-mode-map)
 (defvar eshell-prompt-regexp)
 (defvar eshell-in-pipeline-p)
+(defvar company-mode-map)
+(declare-function corfu-mode "corfu" (&optional arg))
 
 (defun my/eshell--script (base)
   "Return the readable Eshell script BASE-<os> or BASE in the `eshell/' folder, or nil."
@@ -131,7 +133,10 @@ code page, and honor an explicit `coding-system-for-read'."
               corfu-count 10
               corfu-auto nil
               corfu-preview-current nil
-              completion-at-point-functions '(pcomplete-completions-at-point cape-file)))
+              completion-at-point-functions '(pcomplete-completions-at-point cape-file))
+  ;; The Base turns Corfu on only in `prog-mode'.
+  (when (fboundp 'corfu-mode)
+    (corfu-mode 1)))
 
 (defun my/eshell-outline-regexp ()
   "Make each prompt an outline heading."
@@ -272,7 +277,11 @@ It runs wherever Eshell runs.  Afterward run `/reload-plugins' or restart Claude
     :group 'eshell-syntax-highlighting))
 
 (use-package esh-autosuggest
-  :hook (eshell-mode . esh-autosuggest-mode))
+  :hook (eshell-mode . esh-autosuggest-mode)
+  :config
+  ;; Company is here only for history previews; keep TAB on Corfu and Pcomplete.
+  (define-key company-mode-map [remap completion-at-point] nil)
+  (define-key company-mode-map [remap complete-symbol] nil))
 
 ;; Loading it after Eshell is enough: it tracks the directories by its own hooks.
 (use-package eshell-z

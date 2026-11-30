@@ -73,6 +73,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
+- `TAB` in Eshell completes commands and file names again with the Corfu popup. `esh-autosuggest` turns on `company-mode`, and its remap sent `TAB` to company, which searched only the Eshell history and said "No completion found". Company now leaves `TAB` alone, and Eshell turns on `corfu-mode`, because the Base turns it on only in `prog-mode`. The history preview still works with `<right>`, `C-f`, and `M-f`.
 - Eshell on Windows decodes external process output as UTF-8 (`utf-8-dos`) instead of the legacy system code page (`locale-coding-system`), so UTF-8 output such as `eza` Nerd Font icons no longer renders as garbled text and raw bytes. Command-line arguments and stdin still use the system code page.
 - `eza` in Eshell no longer hangs on Windows or other pipe-only sessions when invoked without a path argument. Because Emacs on Windows has no pty support, `eza` waited for file names on stdin; a buffer-local `eshell-named-command-hook` now appends `.` when needed, and all `eza` aliases in `eshell/alias` forward `$*`.
 - The Magit status of `magit-fast` (Base) labels files with theme faces, so "modified" is readable on Modus Operandi Tinted. The package used fixed Catppuccin Mocha colors, and its pale yellow had a contrast of 1.2 on the light theme. A startup check covers it.
