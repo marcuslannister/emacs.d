@@ -10,6 +10,7 @@
 (require 'eshell)
 ;; A test binds the variables of these before it starts Eshell: they must be special.
 (require 'esh-cmd)
+(require 'esh-proc)
 (require 'em-hist)
 (require 'em-dirs)
 ;; A test stubs `project-current', and the real one would load this.
@@ -205,6 +206,49 @@
             (should-not (eshell-interactive-process))
             (should (string-match-p "init\\.el" (buffer-string)))))
       (when (buffer-live-p buffer) (kill-buffer buffer)))))
+
+(ert-deftest init-local-eshell-windows-utf8-read-binds-read-only-on-windows ()
+  (should (advice-member-p #'my/eshell-windows-utf8-read 'eshell-gather-process-output))
+  (let ((capture (lambda (_cmd _args)
+                   (cons coding-system-for-read coding-system-for-write))))
+    (let ((system-type 'windows-nt)
+          (coding-system-for-read nil)
+          (coding-system-for-write nil))
+      (should (equal '(utf-8-dos . nil)
+                     (my/eshell-windows-utf8-read capture "eza" '("-l")))))
+    (let ((system-type 'windows-nt)
+          (coding-system-for-read 'no-conversion)
+          (coding-system-for-write nil))
+      (should (equal '(no-conversion . nil)
+                     (my/eshell-windows-utf8-read capture "eza" '("-l")))))
+    (let ((system-type 'darwin)
+          (coding-system-for-read nil)
+          (coding-system-for-write nil))
+      (should (equal '(nil . nil)
+                     (my/eshell-windows-utf8-read capture "eza" '("-l")))))))
+
+(ert-deftest init-local-eshell-gather-process-output-uses-utf8-read-on-windows ()
+  (with-temp-buffer
+    (cl-letf (((symbol-function 'file-executable-p) (lambda (_) t))
+              ((symbol-function 'file-regular-p) (lambda (_) t))
+              ((symbol-function 'file-truename) #'identity)
+              ((symbol-function 'eshell-environment-variables) #'ignore)
+              ((symbol-function 'eshell-protect-handles) #'ignore)
+              ((symbol-function 'eshell-interactive-output-p) #'ignore)
+              ((symbol-function 'make-process)
+               (lambda (&rest _)
+                 (throw 'captured (cons coding-system-for-read coding-system-for-write)))))
+      (let ((system-type 'windows-nt)
+            (locale-coding-system 'cp936)
+            (coding-system-for-read nil)
+            (coding-system-for-write nil)
+            (eshell-current-subjob-p nil)
+            (eshell-supports-asynchronous-processes t)
+            (eshell-current-handles (make-vector 3 '(t . 1))))
+        (should (equal (cons 'utf-8-dos
+                             (coding-system-change-eol-conversion 'cp936 'unix))
+                       (catch 'captured
+                         (eshell-gather-process-output "eza" '("-l" "--icons")))))))))
 
 (provide 'init-local-eshell-tests)
 ;;; init-local-eshell-tests.el ends here

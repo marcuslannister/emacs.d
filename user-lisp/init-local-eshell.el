@@ -9,6 +9,7 @@
 ;; - Corfu and Cape completion, syntax highlighting, autosuggest, and `z' jumps;
 ;; - `cat' with syntax highlighting and `eshell/update-claude-plugins';
 ;; - programs on a pty, and a default `.' for eza when Eshell uses a pipe (Windows);
+;; - UTF-8 decoding for external process output on Windows (instead of the system code page);
 ;; - Hel starts in Insert state (init-local-hel.el); `Esc' goes to Normal state;
 ;; - `SPC e c', which opens Eshell in the directory of the current buffer.
 ;;
@@ -100,6 +101,19 @@ terminal.  Without a path argument on a pipe, `eza' waits for file names on stdi
 (defun my/eshell-setup-eza ()
   "Prevent `eza' from waiting on a pipe stdin in this Eshell buffer."
   (add-hook 'eshell-named-command-hook #'my/eshell-eza-named-command nil t))
+
+(defun my/eshell-windows-utf8-read (orig-fun command args)
+  "Call ORIG-FUN for COMMAND and ARGS with UTF-8 decoding on Windows.
+`eshell-gather-process-output' forces `coding-system-for-read' to
+`locale-coding-system' on `windows-nt', which garbles UTF-8 output (such as
+`eza' icons) when Windows uses a legacy code page such as cp936.  Keep
+`coding-system-for-write' untouched so non-ASCII arguments follow the system
+code page, and honor an explicit `coding-system-for-read'."
+  (if (and (eq system-type 'windows-nt)
+           (null coding-system-for-read))
+      (let ((coding-system-for-read 'utf-8-dos))
+        (funcall orig-fun command args))
+    (funcall orig-fun command args)))
 
 (defun my/eshell-redirect-to-buffer (buffer)
   "Insert the Eshell redirection to BUFFER."
@@ -245,7 +259,8 @@ It runs wherever Eshell runs.  Afterward run `/reload-plugins' or restart Claude
   (eshell-last-dir-ring-size 32)
   :config
   (advice-add 'eshell-add-input-to-history :around #'my/eshell-add-input-to-history)
-  (advice-add 'eshell/cat :override #'my/eshell-cat-with-syntax-highlighting))
+  (advice-add 'eshell/cat :override #'my/eshell-cat-with-syntax-highlighting)
+  (advice-add 'eshell-gather-process-output :around #'my/eshell-windows-utf8-read))
 
 (use-package eshell-syntax-highlighting
   :hook (eshell-first-time-mode . eshell-syntax-highlighting-global-mode)
