@@ -23,6 +23,8 @@
   (require 'init-local-whitespace)
   ;; Loading it only registers a deferred `use-package' form for Dired.
   (require 'init-local-dired)
+  ;; Registers a deferred `use-package' form for `vc-dir'.
+  (require 'init-local-vc)
   (require 'init-local-async-installer)
 
   ;; Registers the pinned Git packages and adds the existing clones to
