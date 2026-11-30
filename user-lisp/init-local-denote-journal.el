@@ -9,6 +9,8 @@
 (defvar denote-file-type)
 (defvar org-capture-templates)
 (declare-function org-capture "org-capture")
+(declare-function denote-journal-new-or-existing-entry "denote-journal")
+(declare-function hel-insert-state "hel-core")
 (declare-function my/hel-leader-bind "init-local-hel")
 
 (defun my/denote-journal--org-entry (fn &rest args)
@@ -42,7 +44,19 @@
   (interactive)
   (org-capture nil "j"))
 
+(defun my/denote-journal-new-line ()
+  "Open today's journal entry, and add a heading with the time at its end."
+  (interactive)
+  (denote-journal-new-or-existing-entry)
+  (goto-char (point-max))
+  (unless (bolp)
+    (insert "\n"))
+  (insert (format-time-string "* %H:%M "))
+  (when (fboundp 'hel-insert-state)
+    (hel-insert-state 1)))
+
 (my/hel-leader-bind
+ "C-c j n" #'my/denote-journal-new-line
  "C-c j o" #'denote-journal-new-or-existing-entry
  "C-c j l" #'denote-journal-link-or-create-entry
  "C-c j c" #'my/denote-journal-capture)

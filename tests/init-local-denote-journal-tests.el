@@ -26,11 +26,34 @@
         nil t))
 
 (ert-deftest init-local-denote-journal-binds-the-journal-keys ()
-  (should (equal '(("C-c j o" . denote-journal-new-or-existing-entry)
+  (should (equal '(("C-c j n" . my/denote-journal-new-line)
+                   ("C-c j o" . denote-journal-new-or-existing-entry)
                    ("C-c j l" . denote-journal-link-or-create-entry)
                    ("C-c j c" . my/denote-journal-capture))
                  (reverse init-local-denote-journal-tests--keys)))
+  (should (commandp #'my/denote-journal-new-line))
   (should (commandp #'my/denote-journal-capture)))
+
+(defun init-local-denote-journal-tests--new-line (text)
+  "Run `my/denote-journal-new-line' on an entry with TEXT.
+Return the buffer text, whether point is at the end, and whether Hel
+insert state was turned on."
+  (let (insert)
+    (with-temp-buffer
+      (insert text)
+      (goto-char (point-min))
+      (cl-letf (((symbol-function 'denote-journal-new-or-existing-entry) #'ignore)
+                ((symbol-function 'hel-insert-state) (lambda (arg) (setq insert arg))))
+        (my/denote-journal-new-line))
+      (list (buffer-string) (eobp) insert))))
+
+(ert-deftest init-local-denote-journal-new-line-adds-a-time-heading-at-the-end ()
+  (let ((heading (format-time-string "* %H:%M ")))
+    (should (equal (list (concat "#+title:\n\n* 09:00 a\n" heading) t 1)
+                   (init-local-denote-journal-tests--new-line "#+title:\n\n* 09:00 a\n")))
+    ;; An entry that does not end with a newline gets one first.
+    (should (equal (list (concat "* 09:00 a\n" heading) t 1)
+                   (init-local-denote-journal-tests--new-line "* 09:00 a")))))
 
 (ert-deftest init-local-denote-journal-new-entry-is-org ()
   (should (eq 'org (my/denote-journal--org-entry (lambda () denote-file-type))))
