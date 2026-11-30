@@ -7,7 +7,7 @@
 ;; - a history that skips `ls' lines and stores `cd' with an absolute path;
 ;; - buffer names that show the project and the directory;
 ;; - Corfu and Cape completion, syntax highlighting, autosuggest, and `z' jumps;
-;; - `cat' with syntax highlighting, `eshell/gs', and `eshell/update-claude-plugins';
+;; - `cat' with syntax highlighting and `eshell/update-claude-plugins';
 ;; - programs on a pty, because eza (the `ls' alias) waits for stdin on a pipe;
 ;; - Hel starts in Insert state (init-local-hel.el); `Esc' goes to Normal state;
 ;; - `SPC e c', which opens Eshell in the directory of the current buffer.
@@ -23,7 +23,6 @@
 ;;; Code:
 
 (declare-function my/hel-leader-bind "init-local-hel")
-(declare-function magit-status "magit-status")
 (declare-function eshell-print "esh-io")
 (declare-function eshell/cd "em-dirs")
 (declare-function eshell-next-prompt "esh-mode")
@@ -139,10 +138,6 @@ line with more than one argument as they are."
       (eshell-kill-input)
       (eshell-send-input nil nil nil)
       (yank))))
-
-(defun eshell/gs ()
-  "Open Magit status for the current directory."
-  (magit-status default-directory))
 
 (defun my/eshell--claude (claude &rest args)
   "Run the CLAUDE program with ARGS from the home folder.  Return its output.

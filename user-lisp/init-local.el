@@ -58,6 +58,9 @@
   (require 'init-local-ghostel)
   ;; Registers deferred `use-package' forms for Eshell and its packages.
   (require 'init-local-eshell)
+  ;; Defines the Eshell commands `gs' and `gdte', and hooks in `git', when scmpuff exists.
+  (require 'init-local-scmpuff)
+  (my/scmpuff-setup)
   ;; Registers a deferred `use-package' form that only macOS runs.
   (require 'init-local-telega)
   (require 'init-local-emacs-herdr)
