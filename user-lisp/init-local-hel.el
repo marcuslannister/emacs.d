@@ -315,6 +315,9 @@ manual selection is searched as-is instead of being replaced."
   (hel-set-initial-state 'dired-mode 'emacs)
   (advice-add 'hel-state-property :around #'my/hel--dired-cursor)
   (hel-set-initial-state 'magit-mode 'emacs)
+  ;; Eshell is a prompt: start typing at once.  Hel would pick Normal state, where
+  ;; letters are commands.
+  (hel-set-initial-state 'eshell-mode 'insert)
   (with-eval-after-load 'magit
     (hel-keymap-set magit-mode-map :state 'emacs
       "h" #'hel-backward-char

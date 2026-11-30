@@ -210,6 +210,11 @@
   (error "Hel is not active after startup"))
 (unless (and (bound-and-true-p which-key-mode) (= which-key-idle-delay 1.5))
   (error "Which-Key is not active with the Earlier configuration's delay"))
+;; Eshell is a prompt: it must start in Insert state, or the letters of a command are
+;; Normal-state commands and `ls' RET does nothing.
+(unless (eq 'insert (hel-initial-state-for-mode 'eshell-mode t))
+  (error "Eshell does not start in Hel Insert state: %S"
+         (hel-initial-state-for-mode 'eshell-mode t)))
 (dolist (state '(normal emacs))
   (with-temp-buffer
     (text-mode)
