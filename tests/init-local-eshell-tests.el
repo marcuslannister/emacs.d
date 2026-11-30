@@ -1,0 +1,121 @@
+;;; init-local-eshell-tests.el --- Tests for init-local-eshell -*- lexical-binding: t -*-
+;;; Commentary:
+;; Run: emacs -Q --batch -l tests/init-local-eshell-tests.el -f ert-run-tests-batch-and-exit
+;; The three Eshell packages are not installed here, so the tests stub them.
+;;; Code:
+
+(require 'cl-lib)
+(require 'ert)
+(require 'use-package)
+(require 'eshell)
+;; A test binds the variables of these two before it starts Eshell: they must be special.
+(require 'em-hist)
+(require 'em-dirs)
+;; A test stubs `project-current', and the real one would load this.
+(require 'project)
+;; -Q uses ~/.emacs.d: never install there.
+(setq use-package-ensure-function #'ignore use-package-always-defer t)
+
+(defvar init-local-eshell-tests--keys nil "The (KEY . COMMAND) pairs that the module binds.")
+
+(defun my/hel-leader-bind (&rest args)
+  "Record the KEY COMMAND pairs in ARGS."
+  (while args
+    (push (cons (pop args) (pop args)) init-local-eshell-tests--keys)))
+
+;; Stand-ins for the packages, so that no hook or `:after' form needs the real ones.
+(dolist (feature '(eshell-z eshell-syntax-highlighting esh-autosuggest))
+  (provide feature))
+(dolist (command '(esh-autosuggest-mode eshell-syntax-highlighting-global-mode))
+  (defalias command #'ignore))
+
+(defconst init-local-eshell-tests--dir
+  (file-name-directory (or load-file-name buffer-file-name)))
+
+(let ((user-emacs-directory (expand-file-name ".." init-local-eshell-tests--dir)))
+  (load (expand-file-name "../user-lisp/init-local-eshell.el" init-local-eshell-tests--dir)
+        nil t))
+
+(defun init-local-eshell-tests--history (input)
+  "Return what `my/eshell-add-input-to-history' hands to the original for INPUT."
+  (let (seen)
+    (my/eshell-add-input-to-history (lambda (line) (setq seen line)) input)
+    seen))
+
+(ert-deftest init-local-eshell-script-prefers-the-os-file-then-the-plain-file ()
+  (let ((user-emacs-directory "/x/")
+        (system-type 'darwin))
+    (cl-letf (((symbol-function 'file-readable-p)
+               (lambda (file) (member file '("/x/eshell/profile-mac" "/x/eshell/profile")))))
+      (should (equal "/x/eshell/profile-mac" (my/eshell--script "profile"))))
+    (cl-letf (((symbol-function 'file-readable-p)
+               (lambda (file) (equal file "/x/eshell/profile"))))
+      (should (equal "/x/eshell/profile" (my/eshell--script "profile"))))
+    (cl-letf (((symbol-function 'file-readable-p) #'ignore))
+      (should-not (my/eshell--script "profile")))))
+
+(ert-deftest init-local-eshell-the-repo-has-a-profile-for-each-os ()
+  (dolist (os '("mac" "windows"))
+    (should (file-readable-p (expand-file-name (concat "../eshell/profile-" os)
+                                               init-local-eshell-tests--dir)))))
+
+(ert-deftest init-local-eshell-history-makes-the-cd-directory-absolute ()
+  (let ((default-directory "/a/b/"))
+    (should (equal "cd /a/b/c" (init-local-eshell-tests--history "cd c")))
+    (should (equal "cd /a/b/c" (init-local-eshell-tests--history "cd /a/b/c")))
+    (should (equal (format "cd %s" (expand-file-name "~/c"))
+                   (init-local-eshell-tests--history "cd ~/c")))))
+
+(ert-deftest init-local-eshell-history-leaves-other-lines-alone ()
+  (let ((default-directory "/a/b/"))
+    (dolist (line '("cd" "cd -" "cd /ssh:host:/tmp" "cd My Docs" "echo cd c" "git status"))
+      (should (equal line (init-local-eshell-tests--history line))))))
+
+(ert-deftest init-local-eshell-history-strips-text-properties ()
+  (should-not (text-properties-at 0 (init-local-eshell-tests--history
+                                     (propertize "git status" 'face 'bold)))))
+
+(ert-deftest init-local-eshell-input-filter-skips-listing-commands ()
+  (dolist (line '("ls -l" "lsd -a" "l x" " git status" ""))
+    (should-not (my/eshell-input-filter line)))
+  (dolist (line '("git status" "lsof -i" "less x"))
+    (should (my/eshell-input-filter line))))
+
+(ert-deftest init-local-eshell-buffer-name-shows-the-project-and-the-sub-directory ()
+  (with-temp-buffer
+    ;; A project root with a `~', as `project-root' returns it for a Git project.
+    (cl-letf (((symbol-function 'project-current) (lambda (&rest _) '(transient . "~/proj/"))))
+      (let ((default-directory (expand-file-name "~/proj/sub/")))
+        (my/eshell-sync-dir-in-buffer-name)
+        (should (equal "*eshell proj* sub/" (buffer-name)))))
+    (cl-letf (((symbol-function 'project-current) #'ignore))
+      (let ((default-directory "/a/b/"))
+        (my/eshell-sync-dir-in-buffer-name)
+        (should (equal "*eshell /a/b/*" (buffer-name)))))))
+
+(ert-deftest init-local-eshell-binds-the-leader-key ()
+  (should (equal '(("C-c e c" . my/eshell-current-directory)) init-local-eshell-tests--keys))
+  (should (commandp 'my/eshell-current-directory)))
+
+(ert-deftest init-local-eshell-starts-with-the-keys-and-completion ()
+  (let ((eshell-directory-name (make-temp-file "eshell-test" t))
+        (process-connection-type nil) ; the Base sets it so
+        (eshell-history-file-name nil)
+        (eshell-last-dir-ring-file-name nil)
+        buffer)
+    (unwind-protect
+        (progn
+          (setq buffer (eshell t))
+          (with-current-buffer buffer
+            (should (eq #'my/eshell-redirect-to-buffer (key-binding (kbd "C-c >"))))
+            (should (eq #'consult-history (key-binding (kbd "M-r"))))
+            (should (equal '(pcomplete-completions-at-point cape-file)
+                           completion-at-point-functions))
+            (should (equal eshell-prompt-regexp outline-regexp))
+            ;; eza reads a pipe for its file names, and a bare `ls' then waits for ever.
+            (should process-connection-type)))
+      (when (buffer-live-p buffer) (kill-buffer buffer))
+      (delete-directory eshell-directory-name t))))
+
+(provide 'init-local-eshell-tests)
+;;; init-local-eshell-tests.el ends here

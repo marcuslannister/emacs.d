@@ -56,6 +56,8 @@
   (require 'init-local-undo)
   (require 'init-local-auto-save)
   (require 'init-local-ghostel)
+  ;; Registers deferred `use-package' forms for Eshell and its packages.
+  (require 'init-local-eshell)
   ;; Registers a deferred `use-package' form that only macOS runs.
   (require 'init-local-telega)
   (require 'init-local-emacs-herdr)

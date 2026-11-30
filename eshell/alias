@@ -1,0 +1,36 @@
+alias em $EMACSC -n $*
+alias wb $WRITEBACKUP $*
+
+alias e eza
+alias el eza -l
+alias et eza -T
+alias ea eza -a
+alias eta eza -T -a
+alias ela eza -la -snew --icons
+alias l eza -l -snew --icons
+alias ll eza -l -g --icons
+alias ls eza --icons
+alias la eza -la -snew --icons
+
+alias js jj st
+alias jl jj log
+alias jd jj diff
+alias jbsm jj bookmark set main --revision=@-
+alias jgpm jj git push --bookmark main
+alias jgf jj git fetch
+alias jsp jj split
+alias jdm jj describe -m
+alias jn jj new
+alias jsh jj show
+alias jlng jj log --no-graph
+alias jre jj restore
+
+alias nrd nix run github:serokell/deploy-rs -- -s
+
+alias gs git status
+alias gd git diff
+alias gps git push
+alias gpt git push --tag
+alias gpl git pull
+alias gplr git pull --rebase
+alias gl git log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit -5

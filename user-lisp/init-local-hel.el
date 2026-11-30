@@ -70,6 +70,7 @@
     "C-c a g" "Go to clock"           "C-c a s" "Switch task"
     "C-c e" "eval / eshell / ediff / grammar"
     "C-c e e" "Evaluate last sexp"    "C-c e s" "Start Eshell"
+    "C-c e c" "Eshell in this directory"
     "C-c e d" "Ediff"                 "C-c e b" "Ediff buffers"
     "C-c e w" "Ediff current and other window"
     "C-c e g" "grammar"
