@@ -91,5 +91,23 @@ The height stops at half the height of the parent frame."
             ("CNCL" . (:foreground ,(modus-themes-get-color-value 'fg-dim)
                                    :weight bold))))))
 
+;; magit-fast (Base) labels the files of the Magit status in fixed Catppuccin Mocha colors, and its
+;; pale yellow for "modified" is nearly invisible on the light theme (contrast 1.2).  Theme faces
+;; have contrast 6.6 or more on Modus Operandi Tinted, and follow `modus-themes-toggle'.
+(defconst my/magit-fast-status-alist
+  '(("M" "modified" :inherit warning :weight normal)
+    ("A" "new file" :inherit magit-diffstat-added)
+    ("D" "deleted"  :inherit magit-diffstat-removed)
+    ("R" "renamed"  :inherit magit-branch-remote)
+    ("C" "copied"   :inherit magit-filename)
+    ("U" "unmerged" :inherit error))
+  "Value for `magit-fast-status-alist': (CODE LABEL . FACE), with a face of the theme.
+Each FACE is a plist, as in the package.")
+
+(with-eval-after-load 'magit-fast
+  (defvar magit-fast-status-alist)
+  ;; Not `setopt': the package declares the type `list', which matches only nil.
+  (setq magit-fast-status-alist my/magit-fast-status-alist))
+
 (provide 'init-local-themes)
 ;;; init-local-themes.el ends here

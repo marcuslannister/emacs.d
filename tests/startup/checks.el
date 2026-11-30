@@ -20,6 +20,7 @@
 (defvar nn-first-file-hook)
 (defvar auto-save-timer)
 (defvar hel-state)
+(defvar magit-fast-status-alist)
 (defvar package-quickstart)
 (defvar package-archives)
 (defvar use-package-ensure-function)
@@ -210,6 +211,12 @@
   (error "Hel is not active after startup"))
 (unless (and (bound-and-true-p which-key-mode) (= which-key-idle-delay 1.5))
   (error "Which-Key is not active with the Earlier configuration's delay"))
+;; magit-fast keeps fixed Catppuccin colors in its own default, which are unreadable on the light
+;; Modus theme.  The Local layer must have replaced them with theme faces.
+(when (require 'magit-fast nil t)
+  (dolist (entry magit-fast-status-alist)
+    (when (and (consp (cddr entry)) (plist-get (cddr entry) :foreground))
+      (error "The Magit status label %S still has a fixed color" (cadr entry)))))
 ;; Eshell is a prompt: it must start in Insert state, or the letters of a command are
 ;; Normal-state commands and `ls' RET does nothing.
 (unless (eq 'insert (hel-initial-state-for-mode 'eshell-mode t))

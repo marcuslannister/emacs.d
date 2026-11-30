@@ -108,5 +108,15 @@ PARENT-HEIGHT is the height of the parent frame; the default is a tall one."
 (ert-deftest init-local-themes-toggle-is-on-the-leader-and-not-on-f5 ()
   (should (equal '(("C-c T" . modus-themes-toggle)) init-local-themes-tests--keys)))
 
+(ert-deftest init-local-themes-magit-fast-labels-use-theme-faces ()
+  "A fixed color is unreadable on one of the two Modus themes."
+  (should (= 6 (length my/magit-fast-status-alist)))
+  (dolist (entry my/magit-fast-status-alist)
+    (let ((face (cddr entry)))
+      (should (stringp (cadr entry)))
+      (should (proper-list-p entry))
+      (should-not (plist-member face :foreground))
+      (should (symbolp (plist-get face :inherit))))))
+
 (provide 'init-local-themes-tests)
 ;;; init-local-themes-tests.el ends here

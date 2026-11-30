@@ -72,6 +72,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
+- The Magit status of `magit-fast` (Base) labels files with theme faces, so "modified" is readable on Modus Operandi Tinted. The package used fixed Catppuccin Mocha colors, and its pale yellow had a contrast of 1.2 on the light theme. A startup check covers it.
 - `$EMACSC` in Eshell on macOS is `emacsclient` from the PATH. The old path inside `Emacs.app` does not exist on this Emacs build.
 - Eshell starts in Hel Insert state, so you can type a command at once. Hel chose Normal state, where `l` and `s` are commands and `RET` does not run the line. A startup check covers it. `Esc` goes to Normal state.
 - Copying in a terminal-only session (`emacs -nw`) inside Herdr reaches the system clipboard. Herdr does not report OSC 52 support, so Emacs never turned copy on; `init-local-tui.el` now turns it on. Kitty and other terminals that pass the sequence work the same.
