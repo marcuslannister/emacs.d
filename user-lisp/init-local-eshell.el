@@ -8,7 +8,7 @@
 ;; - buffer names that show the project and the directory;
 ;; - Corfu and Cape completion, syntax highlighting, autosuggest, and `z' jumps;
 ;; - `cat' with syntax highlighting and `eshell/update-claude-plugins';
-;; - programs on a pty, because eza (the `ls' alias) waits for stdin on a pipe;
+;; - programs on a pty, and a default `.' for eza when Eshell uses a pipe (Windows);
 ;; - Hel starts in Insert state (init-local-hel.el); `Esc' goes to Normal state;
 ;; - `SPC e c', which opens Eshell in the directory of the current buffer.
 ;;
@@ -24,6 +24,8 @@
 
 (declare-function my/hel-leader-bind "init-local-hel")
 (declare-function eshell-print "esh-io")
+(declare-function eshell-stringify "esh-util")
+(declare-function eshell-parse-command "esh-cmd")
 (declare-function eshell/cd "em-dirs")
 (declare-function eshell-next-prompt "esh-mode")
 (declare-function eshell-send-input "esh-mode")
@@ -33,6 +35,7 @@
 (defvar eshell-mode-map)
 (defvar eshell-hist-mode-map)
 (defvar eshell-prompt-regexp)
+(defvar eshell-in-pipeline-p)
 
 (defun my/eshell--script (base)
   "Return the readable Eshell script BASE-<os> or BASE in the `eshell/' folder, or nil."
@@ -53,6 +56,50 @@
 The Base sets `process-connection-type' to nil, so a program gets a pipe for stdin.
 eza then reads its file names from that pipe, and a bare `ls' waits for ever."
   (setq-local process-connection-type t))
+
+(defun my/eshell--eza-needs-dot-p (args)
+  "Return non-nil when `eza' with ARGS has no path and would read from stdin."
+  (let ((rest args)
+        (needs-dot t))
+    (while (and rest needs-dot)
+      (let ((arg (pop rest)))
+        (cond
+         ((equal arg "--")
+          (setq needs-dot (null rest)
+                rest nil))
+         ((member arg '("-?" "--help" "-v" "--version" "--stdin"))
+          (setq needs-dot nil))
+         ((member arg '("-w" "--width" "-L" "--level" "-s" "--sort"
+                        "-I" "--ignore-glob" "-t" "--time" "--time-style"))
+          (pop rest))
+         ((and (member arg '("-F" "--classify" "--color" "--colour" "--icons"
+                             "--color-scale" "--colour-scale"
+                             "--color-scale-mode" "--colour-scale-mode"
+                             "--absolute"))
+               (member (car rest) '("always" "auto" "never" "all" "age" "size"
+                                    "fixed" "gradient" "on" "follow" "off")))
+          (pop rest))
+         ((string-prefix-p "-" arg))
+         (t
+          (setq needs-dot nil)))))
+    needs-dot))
+
+(defun my/eshell-eza-named-command (command args)
+  "Append `.' when `eza' runs on a pipe with no path argument.
+On Windows, Emacs has no pty support, so `process-connection-type' cannot give `eza' a
+terminal.  Without a path argument on a pipe, `eza' waits for file names on stdin for ever."
+  (when (and (or (eq system-type 'windows-nt) (not process-connection-type))
+             (not (memq eshell-in-pipeline-p '(last t)))
+             (stringp command)
+             (member (file-name-nondirectory command) '("eza" "eza.exe")))
+    (let ((args (mapcar #'eshell-stringify (flatten-tree args))))
+      (when (my/eshell--eza-needs-dot-p args)
+        (throw 'eshell-replace-command
+               (eshell-parse-command (concat "*" command) (append args '("."))))))))
+
+(defun my/eshell-setup-eza ()
+  "Prevent `eza' from waiting on a pipe stdin in this Eshell buffer."
+  (add-hook 'eshell-named-command-hook #'my/eshell-eza-named-command nil t))
 
 (defun my/eshell-redirect-to-buffer (buffer)
   "Insert the Eshell redirection to BUFFER."
@@ -180,6 +227,7 @@ It runs wherever Eshell runs.  Afterward run `/reload-plugins' or restart Claude
   :hook ((eshell-directory-change . my/eshell-sync-dir-in-buffer-name)
          (eshell-mode . my/eshell-outline-regexp)
          (eshell-mode . my/eshell-use-pty)
+         (eshell-mode . my/eshell-setup-eza)
          (eshell-mode . my/eshell-setup-keys)
          (eshell-mode . my/eshell-setup-completion)
          (eshell-first-time-mode . my/eshell-ensure-pager))

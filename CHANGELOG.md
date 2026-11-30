@@ -73,6 +73,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
+- `eza` in Eshell no longer hangs on Windows or other pipe-only sessions when invoked without a path argument. Because Emacs on Windows has no pty support, `eza` waited for file names on stdin; a buffer-local `eshell-named-command-hook` now appends `.` when needed, and all `eza` aliases in `eshell/alias` forward `$*`.
 - The Magit status of `magit-fast` (Base) labels files with theme faces, so "modified" is readable on Modus Operandi Tinted. The package used fixed Catppuccin Mocha colors, and its pale yellow had a contrast of 1.2 on the light theme. A startup check covers it.
 - `$EMACSC` in Eshell on macOS is `emacsclient` from the PATH. The old path inside `Emacs.app` does not exist on this Emacs build.
 - Eshell starts in Hel Insert state, so you can type a command at once. Hel chose Normal state, where `l` and `s` are commands and `RET` does not run the line. A startup check covers it. `Esc` goes to Normal state.

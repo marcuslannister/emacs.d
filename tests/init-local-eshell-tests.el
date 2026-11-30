@@ -8,7 +8,8 @@
 (require 'ert)
 (require 'use-package)
 (require 'eshell)
-;; A test binds the variables of these two before it starts Eshell: they must be special.
+;; A test binds the variables of these before it starts Eshell: they must be special.
+(require 'esh-cmd)
 (require 'em-hist)
 (require 'em-dirs)
 ;; A test stubs `project-current', and the real one would load this.
@@ -113,9 +114,97 @@
                            completion-at-point-functions))
             (should (equal eshell-prompt-regexp outline-regexp))
             ;; eza reads a pipe for its file names, and a bare `ls' then waits for ever.
-            (should process-connection-type)))
+            (should process-connection-type)
+            (should (memq #'my/eshell-eza-named-command eshell-named-command-hook))))
       (when (buffer-live-p buffer) (kill-buffer buffer))
       (delete-directory eshell-directory-name t))))
+
+(ert-deftest init-local-eshell-eza-needs-dot-detects-missing-paths ()
+  (dolist (args '(nil
+                  ("-l" "-snew" "--icons")
+                  ("-L" "2")
+                  ("-s" "name")
+                  ("--color" "always")
+                  ("--icons" "always")
+                  ("--")))
+    (should (my/eshell--eza-needs-dot-p args)))
+  (dolist (args '((".")
+                  ("-l" "user-lisp")
+                  ("-L" "2" "docs")
+                  ("--color" "AGENTS.md")
+                  ("--help")
+                  ("-?")
+                  ("--version")
+                  ("-v")
+                  ("--stdin")
+                  ("--" "-file")))
+    (should-not (my/eshell--eza-needs-dot-p args))))
+
+(ert-deftest init-local-eshell-eza-hook-appends-dot-on-windows-and-pipes ()
+  (let ((eshell-in-pipeline-p nil)
+        (expected (eshell-parse-command "*eza" '("-l" "-snew" "--icons" "."))))
+    ;; Windows has no pty support, so `eza' gets `.' even when `process-connection-type' is t.
+    (let ((system-type 'windows-nt)
+          (process-connection-type t))
+      (should (equal expected
+                     (catch 'eshell-replace-command
+                       (my/eshell-eza-named-command "eza" '("-l" "-snew" "--icons" nil)))))
+      (should-not (catch 'eshell-replace-command
+                    (my/eshell-eza-named-command "eza" '("-l" "docs"))))
+      (should-not (catch 'eshell-replace-command
+                    (my/eshell-eza-named-command "git" '("status"))))
+      ;; First stage of a pipeline still has no stdin input; later stages do.
+      (let ((eshell-in-pipeline-p 'first))
+        (should (equal (eshell-parse-command "*eza" '("-l" "-snew" "--icons" "."))
+                       (catch 'eshell-replace-command
+                         (my/eshell-eza-named-command "eza" '("-l" "-snew" "--icons"))))))
+      (dolist (stage '(last t))
+        (let ((eshell-in-pipeline-p stage))
+          (should-not (catch 'eshell-replace-command
+                        (my/eshell-eza-named-command "eza" '("-l" "-snew" "--icons")))))))
+    ;; On macOS, a pty needs no rewrite, while a pipe still gets `.'.
+    (let ((system-type 'darwin)
+          (process-connection-type t))
+      (should-not (catch 'eshell-replace-command
+                    (my/eshell-eza-named-command "eza" '("-l" "-snew" "--icons")))))
+    (let ((system-type 'darwin)
+          (process-connection-type nil))
+      (should (equal expected
+                     (catch 'eshell-replace-command
+                       (my/eshell-eza-named-command "eza" '("-l" "-snew" "--icons"))))))))
+
+(ert-deftest init-local-eshell-eza-aliases-forward-arguments ()
+  (let ((alias-file (expand-file-name "../eshell/alias" init-local-eshell-tests--dir))
+        (count 0))
+    (with-temp-buffer
+      (insert-file-contents alias-file)
+      (while (re-search-forward "^alias \\([^ ]+\\) \\(eza\\(?: .*\\)?\\)$" nil t)
+        (setq count (1+ count))
+        (should (string-suffix-p " $*" (match-string 2)))))
+    (should (> count 0))))
+
+(ert-deftest init-local-eshell-l-does-not-hang-on-a-pipe ()
+  (skip-unless (executable-find "eza"))
+  (let ((eshell-directory-name (expand-file-name "../eshell" init-local-eshell-tests--dir))
+        (eshell-history-file-name nil)
+        (eshell-last-dir-ring-file-name nil)
+        (default-directory (expand-file-name ".." init-local-eshell-tests--dir))
+        buffer)
+    (unwind-protect
+        (progn
+          (setq buffer (eshell t))
+          (with-current-buffer buffer
+            ;; Simulate Windows / pipe stdin where `eza' cannot see a tty.
+            (setq-local process-connection-type nil)
+            (insert "l")
+            (eshell-send-input)
+            (let ((i 0))
+              (while (and (< i 30) (eshell-interactive-process))
+                (accept-process-output nil 0.1)
+                (setq i (1+ i))))
+            (should-not (eshell-interactive-process))
+            (should (string-match-p "init\\.el" (buffer-string)))))
+      (when (buffer-live-p buffer) (kill-buffer buffer)))))
 
 (provide 'init-local-eshell-tests)
 ;;; init-local-eshell-tests.el ends here
