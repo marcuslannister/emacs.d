@@ -1,4 +1,4 @@
-;;; init-local-herdr.el --- Herdr agent multiplexer in Ghostel -*- lexical-binding: t -*-
+;;; init-local-emacs-herdr.el --- Herdr agent multiplexer in Ghostel -*- lexical-binding: t -*-
 ;;; Commentary:
 ;; Herdr runs coding agents in panes.  Its TUI runs in a Ghostel buffer, and
 ;; herdr.el (a Git pin, see init-local-package-list.el) sends text to agents.  This
@@ -197,7 +197,8 @@ pane; otherwise ask.  Then focus that agent."
   (cond
    ((not (memq system-type '(darwin windows-nt))))
    ((not (executable-find "herdr"))
-    (display-warning 'init-local-herdr "The herdr program is not on the PATH; Herdr is off"))
+    (display-warning 'init-local-emacs-herdr
+                     "The herdr program is not on the PATH; Herdr is off"))
    (t
     ;; The pin has no autoload file, and herdr.el requires Ghostel at load.
     (autoload 'herdr "herdr" nil t)
@@ -212,5 +213,5 @@ pane; otherwise ask.  Then focus that agent."
     (global-set-key (kbd "C-c M") #'herdr-menu)
     (my/hel-leader-bind "C-c h e" #'herdr))))
 
-(provide 'init-local-herdr)
-;;; init-local-herdr.el ends here
+(provide 'init-local-emacs-herdr)
+;;; init-local-emacs-herdr.el ends here
