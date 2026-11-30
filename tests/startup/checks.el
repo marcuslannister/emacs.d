@@ -354,6 +354,10 @@
   (when (key-binding (kbd "C-x C-u"))
     (error "C-x C-u should be unbound, got %S" (key-binding (kbd "C-x C-u")))))
 
+;; The agenda, the calendar, and the journal use GMT+8 whatever the system zone is.
+(unless (equal "+0800" (format-time-string "%z"))
+  (error "Emacs time zone is %s, not GMT+8" (format-time-string "%z")))
+
 (when inhibit-message
   (error "inhibit-message is still set; warnings stay hidden"))
 
