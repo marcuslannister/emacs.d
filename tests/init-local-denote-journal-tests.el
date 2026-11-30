@@ -1,0 +1,46 @@
+;;; init-local-denote-journal-tests.el --- Denote Journal module tests -*- lexical-binding: t; -*-
+;;; Commentary:
+;; Run: emacs -Q --batch -l tests/init-local-denote-journal-tests.el -f ert-run-tests-batch-and-exit
+;; Denote Journal is not loaded: the tests stub what the module calls from it.
+;;; Code:
+
+(require 'cl-lib)
+(require 'ert)
+(require 'use-package)
+
+(defvar denote-file-type 'markdown-yaml)
+
+(defvar init-local-denote-journal-tests--keys nil
+  "The (KEY . COMMAND) pairs that the module binds.")
+(defun my/hel-leader-bind (&rest args)
+  "Record the KEY COMMAND pairs in ARGS."
+  (while args
+    (push (cons (pop args) (pop args)) init-local-denote-journal-tests--keys)))
+
+;; Load with deferral and without package installs.
+(let ((use-package-always-defer t)
+      (use-package-always-ensure nil)
+      (use-package-ensure-function #'ignore))
+  (load (expand-file-name "../user-lisp/init-local-denote-journal.el"
+                          (file-name-directory (or load-file-name buffer-file-name)))
+        nil t))
+
+(ert-deftest init-local-denote-journal-binds-the-journal-keys ()
+  (should (equal '(("C-c j o" . denote-journal-new-or-existing-entry)
+                   ("C-c j l" . denote-journal-link-or-create-entry)
+                   ("C-c j c" . my/denote-journal-capture))
+                 (reverse init-local-denote-journal-tests--keys)))
+  (should (commandp #'my/denote-journal-capture)))
+
+(ert-deftest init-local-denote-journal-new-entry-is-org ()
+  (should (eq 'org (my/denote-journal--org-entry (lambda () denote-file-type))))
+  (should (eq 'markdown-yaml denote-file-type)))
+
+(ert-deftest init-local-denote-journal-capture-uses-the-j-template ()
+  (let (called)
+    (cl-letf (((symbol-function 'org-capture) (lambda (&rest args) (setq called args))))
+      (my/denote-journal-capture))
+    (should (equal '(nil "j") called))))
+
+(provide 'init-local-denote-journal-tests)
+;;; init-local-denote-journal-tests.el ends here

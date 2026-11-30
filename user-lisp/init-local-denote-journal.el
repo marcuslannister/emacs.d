@@ -1,0 +1,51 @@
+;;; init-local-denote-journal.el --- Denote Journal in ~/org/journal -*- lexical-binding: t -*-
+;;; Commentary:
+;; Denote Journal keeps one Org file for each day in ~/org/journal/.  The notes in
+;; `denote-directory' stay Markdown; only the journal entries are Org, so that
+;; `org-capture' can add to them through denote-journal-capture.  The days follow
+;; the Emacs time zone, which init-local-time-zone.el sets to GMT+8.
+;;; Code:
+
+(defvar denote-file-type)
+(defvar org-capture-templates)
+(declare-function org-capture "org-capture")
+(declare-function my/hel-leader-bind "init-local-hel")
+
+(defun my/denote-journal--org-entry (fn &rest args)
+  "Call FN with ARGS, and make the new journal entry an Org file."
+  (let ((denote-file-type 'org))
+    (apply fn args)))
+
+(use-package denote-journal
+  :ensure t
+  :hook (calendar-mode . denote-journal-calendar-mode)
+  :custom
+  (denote-journal-directory (expand-file-name "~/org/journal/"))
+  (denote-journal-keyword "journal")
+  ;; No title: the identifier already holds the date.
+  (denote-journal-title-format "")
+  :config
+  (advice-add 'denote-journal-new-entry :around #'my/denote-journal--org-entry))
+
+(use-package denote-journal-capture
+  :ensure t
+  :after org-capture
+  :demand t
+  :config
+  (add-to-list 'org-capture-templates
+               '("j" "Journal" entry (file denote-journal-capture-entry-today)
+                 "* %<%H:%M> %?")
+               t))
+
+(defun my/denote-journal-capture ()
+  "Capture a timestamped heading into today's journal entry."
+  (interactive)
+  (org-capture nil "j"))
+
+(my/hel-leader-bind
+ "C-c j o" #'denote-journal-new-or-existing-entry
+ "C-c j l" #'denote-journal-link-or-create-entry
+ "C-c j c" #'my/denote-journal-capture)
+
+(provide 'init-local-denote-journal)
+;;; init-local-denote-journal.el ends here
