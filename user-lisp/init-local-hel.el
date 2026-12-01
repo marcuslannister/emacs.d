@@ -80,7 +80,7 @@
     "C-c d D" "Duplicate line"        "C-c d n" "Create a Denote note"
     "C-c d r" "Rename Denote file"    "C-c d i" "Dired"
     "C-c d p" "Show current directory" "C-c d j" "Join lines, no space"
-    "C-c g" "git / translate / proofread / ghostel"
+    "C-c g" "git / text / ghostel"
     "C-c g s" "VC status"             "C-c g i" "VC next action"
     "C-c g d" "Git diff working tree" "C-c g u" "Git push"
     "C-c g l" "Git log"               "C-c g f" "Git pull"

@@ -27,7 +27,7 @@
   (should (bound-and-true-p which-key-mode))
   (should (= which-key-idle-delay 1.5))
   (dolist (pair '(("C-c b" . "buffer")
-                  ("C-c g" . "git / proofread / ghostel")
+                  ("C-c g" . "git / text / ghostel")
                   ("C-c g p" . "Polish region below")
                   ("C-c g s" . "VC status")
                   ("C-c s c g" . "Search current directory")))
