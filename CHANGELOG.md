@@ -97,4 +97,5 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - Several test fixes: file names compare with `file-equal-p` and `expand-file-name`, and the startup check lists Dired with plain switches.
 
 ### Removed
+- Vulpea, the note database (`init-local-vulpea.el`), and its `C-c v` keys. Org no longer starts its autosync, so a first Org buffer no longer syncs the notes. The package in `elpa/` and the database `var/vulpea/vulpea.db` stay on disk; delete them if you want the space.
 - The `simple-mpv` music player.
