@@ -40,6 +40,8 @@
 
 (defvar corfu-map (make-sparse-keymap) "A stand-in for the global `corfu-map'.")
 
+(defvar eshell-z-freq-dir-hash-table-file-name nil "A stand-in for the eshell-z data file.")
+
 (defconst init-local-eshell-tests--dir
   (file-name-directory (or load-file-name buffer-file-name)))
 
@@ -273,6 +275,27 @@
                              (coding-system-change-eol-conversion 'cp936 'unix))
                        (catch 'captured
                          (eshell-gather-process-output "eza" '("-l" "--icons")))))))))
+
+(ert-deftest init-local-eshell-z-drops-malformed-lines-and-reads-again ()
+  (let* ((eshell-z-freq-dir-hash-table-file-name (make-temp-file "z"))
+         (calls 0)
+         (reader (lambda ()
+                   (setq calls (1+ calls))
+                   (with-temp-buffer
+                     (insert-file-contents eshell-z-freq-dir-hash-table-file-name)
+                     (when (re-search-forward "^[^|\n]+$" nil t)
+                       (error "Malformed line"))))))
+    (unwind-protect
+        (progn
+          (with-temp-file eshell-z-freq-dir-hash-table-file-name
+            (insert "/a|1|100\nbroken\n/b|2.5|200\n"))
+          (my/eshell-z-drop-bad-lines reader)
+          (should (= calls 2))
+          (should (equal (with-temp-buffer
+                           (insert-file-contents eshell-z-freq-dir-hash-table-file-name)
+                           (buffer-string))
+                         "/a|1|100\n/b|2.5|200\n")))
+      (delete-file eshell-z-freq-dir-hash-table-file-name))))
 
 (provide 'init-local-eshell-tests)
 ;;; init-local-eshell-tests.el ends here

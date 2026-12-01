@@ -34,6 +34,7 @@
 (declare-function eshell-input-filter-default "em-hist")
 (declare-function eshell-input-filter-initial-space "em-hist")
 (defvar eshell-mode-map)
+(defvar eshell-z-freq-dir-hash-table-file-name)
 (defvar eshell-hist-mode-map)
 (defvar eshell-prompt-regexp)
 (defvar eshell-in-pipeline-p)
@@ -289,10 +290,25 @@ It runs wherever Eshell runs.  Afterward run `/reload-plugins' or restart Claude
   (define-key company-mode-map [remap completion-at-point] nil)
   (define-key company-mode-map [remap complete-symbol] nil))
 
+;; eshell-z reads the data file after each command, and one line without `|' makes it fail
+;; every time.  On that error, keep only the well-formed lines and read the file again.
+(defun my/eshell-z-drop-bad-lines (orig)
+  "Call ORIG.  If it fails, remove the malformed lines of the z data file, then call ORIG again."
+  (condition-case nil
+      (funcall orig)
+    (error
+     (let ((file eshell-z-freq-dir-hash-table-file-name))
+       (with-temp-file file
+         (insert-file-contents file)
+         (keep-lines "^[^|\n]+|[0-9.]+|[0-9]+$" (point-min) (point-max)))
+       (funcall orig)))))
+
 ;; Loading it after Eshell is enough: it tracks the directories by its own hooks.
 (use-package eshell-z
   :after eshell
-  :demand t)
+  :demand t
+  :config
+  (advice-add 'eshell-z--read-freq-dir-hash-table :around #'my/eshell-z-drop-bad-lines))
 
 (my/hel-leader-bind "C-c e c" #'my/eshell-current-directory)
 
