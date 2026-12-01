@@ -50,6 +50,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - `./test-startup.sh` loads the config in batch Emacs and runs the checks in `tests/startup/checks.el`. CI runs it on macOS (GUI build) and Windows, and a second time on the installed state.
 
 ### Changed
+- `SPC g p` (`C-c g p`) now puts the proofread text on the next line, with no conflict markers, and highlights the changed words in both lines. The merge-conflict version moved to `SPC g P` (`C-c g P`).
 - The default font height (`nn-font-init` in `init.el`) is 100 on Windows and 160 on every other system. It was 140 on every system that is not macOS.
 - The Eshell aliases `gps` (`git push`) and `gpl` (`git pull`) are now `gu` (`git push`) and `gf` (`git pull --ff-only`). `gplr` and `gpt` stay.
 - The Denote journal (`init-local-denote-journal.el`) keeps one Org file for each day in `~/org/journal/`, named like `20261130T224641__journal.org` with no title. Other Denote notes stay Markdown. `SPC j n` opens today's entry and adds a `* HH:MM ` heading at its end, in Hel insert state. `SPC j o` opens or creates today's entry, `SPC j l` links to an entry, and `SPC j c` captures a `* HH:MM` heading into today's entry through `denote-journal-capture` (`org-capture` template `j`). In `M-x calendar`, days with an entry have a box; `N` opens or creates the entry for the day at point, and `F` opens it. The Markdown commands that carried open todos forward and added `# HH:MM #` headings are gone.

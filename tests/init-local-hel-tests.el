@@ -28,7 +28,7 @@
   (should (= which-key-idle-delay 1.5))
   (dolist (pair '(("C-c b" . "buffer")
                   ("C-c g" . "git / proofread / ghostel")
-                  ("C-c g p" . "Polish region")
+                  ("C-c g p" . "Polish region below")
                   ("C-c g s" . "VC status")
                   ("C-c s c g" . "Search current directory")))
     (let ((entry (car (which-key--format-and-replace

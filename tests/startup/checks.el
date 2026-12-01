@@ -226,7 +226,7 @@
   (with-temp-buffer
     (text-mode)
     (hel-switch-state state)
-    (dolist (preview '((nil . "+buffer") (("C-c" "g") . "Polish region")))
+    (dolist (preview '((nil . "+buffer") (("C-c" "g") . "Polish region below")))
       (let ((hel-leader--keys (car preview))
             (hel-leader--pending-modifier nil))
         (unless (seq-find (lambda (entry) (equal (nth 2 entry) (cdr preview)))
@@ -357,6 +357,13 @@
 ;; The agenda, the calendar, and the journal use GMT+8 whatever the system zone is.
 (unless (equal "+0800" (format-time-string "%z"))
   (error "Emacs time zone is %s, not GMT+8" (format-time-string "%z")))
+
+;; The Base sets `ediff-keep-variants' to nil; the Local layer must win, or quitting
+;; Ediff asks to kill each buffer again.
+(require 'ediff)
+(unless (and (eq ediff-keep-variants t)
+             (memq 'my/ediff-kill-revision-buffers ediff-cleanup-hook))
+  (error "Ediff setup: ediff-keep-variants is %S" ediff-keep-variants))
 
 (when inhibit-message
   (error "inhibit-message is still set; warnings stay hidden"))

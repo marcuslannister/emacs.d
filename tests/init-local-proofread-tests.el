@@ -39,7 +39,7 @@
        ,@body)))
 
 (ert-deftest init-local-proofread-leader-command ()
-  (should (eq (cdr (assoc "C-c g p" my/proofread-test-bindings)) #'my/proofread-region)))
+  (should (eq (cdr (assoc "C-c g P" my/proofread-test-bindings)) #'my/proofread-region)))
 
 (ert-deftest init-local-proofread-request-and-prefix ()
   (dolist (aggressive '(nil t))
@@ -71,6 +71,23 @@
     (insert "\n")
     (my/proofread-region (point-min) (point-max))
     (should (string-match-p "test\\.\n\n=======\n" (buffer-string)))))
+
+(ert-deftest init-local-proofread-below ()
+  (should (eq (cdr (assoc "C-c g p" my/proofread-test-bindings)) #'my/proofread-region-below))
+  (dolist (tail '("" "\n"))
+    (my/proofread-test-with-region
+      (insert tail)
+      (let (reply)
+        (cl-letf (((symbol-function 'llm-chat-async)
+                   (lambda (_provider _prompt success _failure) (setq reply success))))
+          (my/proofread-region-below (point-min) (point-max)))
+        (should (equal (buffer-string) (concat "This are a test.\n…" tail)))
+        (funcall reply "This is a test.")
+        (should (equal (buffer-string) (concat "This are a test.\nThis is a test." tail)))
+        (let ((faces (mapcar (lambda (o) (overlay-get o 'font-lock-face))
+                             (overlays-in (point-min) (point-max)))))
+          (should (memq 'smerge-refined-removed faces))
+          (should (memq 'smerge-refined-added faces)))))))
 
 (ert-deftest init-local-proofread-requires-region-and-settings ()
   (my/proofread-test-with-region
