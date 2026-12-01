@@ -7,6 +7,9 @@
 (require 'use-package)
 
 (defvar my--ediff-saved-wconf)
+(defvar ediff-buffer-A)
+(defvar ediff-buffer-B)
+(defvar ediff-buffer-C)
 
 ;; Load the module with deferral, so the `use-package' form does not load `vc-dir'.
 (let ((use-package-always-defer t)
@@ -33,6 +36,20 @@
   (let ((my--ediff-saved-wconf nil))
     (should-error (my/vc-ediff-keep-layout (lambda () (error "More than one file"))))
     (should-not my--ediff-saved-wconf)))
+
+(ert-deftest init-local-vc-ediff-quit-kills-only-unmodified-revision-copies ()
+  (let ((rev (generate-new-buffer "f.el.~fc236a0~"))
+        (file (generate-new-buffer "f.el"))
+        (edited (generate-new-buffer "g.el.~abc~")))
+    (with-current-buffer edited (insert "x"))
+    (unwind-protect
+        (with-temp-buffer
+          (setq-local ediff-buffer-A rev ediff-buffer-B file ediff-buffer-C edited)
+          (my/ediff-kill-revision-buffers)
+          (should-not (buffer-live-p rev))
+          (should (buffer-live-p file))
+          (should (buffer-live-p edited)))
+      (mapc #'kill-buffer (list rev file edited)))))
 
 (ert-deftest init-local-vc-dir-binds-m-equals-to-vc-ediff ()
   (require 'vc-dir)

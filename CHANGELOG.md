@@ -50,6 +50,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - `./test-startup.sh` loads the config in batch Emacs and runs the checks in `tests/startup/checks.el`. CI runs it on macOS (GUI build) and Windows, and a second time on the installed state.
 
 ### Changed
+- Quitting Ediff no longer asks "Kill buffer A?" for each unmodified buffer (`init-local-vc.el`). `ediff-keep-variants` is now t, so your files and buffers stay open, and the unmodified `FILE.~REV~` copies that `vc-ediff` makes are killed.
 - `SPC g p` (`C-c g p`) now puts the proofread text on the next line, with no conflict markers, and highlights the changed words in both lines. The merge-conflict version moved to `SPC g P` (`C-c g P`).
 - The default font height (`nn-font-init` in `init.el`) is 100 on Windows and 160 on every other system. It was 140 on every system that is not macOS.
 - The Eshell aliases `gps` (`git push`) and `gpl` (`git pull`) are now `gu` (`git push`) and `gf` (`git pull --ff-only`). `gplr` and `gpt` stay.
