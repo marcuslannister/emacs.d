@@ -82,8 +82,8 @@
                       (set-fontset-font t '(#x0370 . #x03FF) spec)))
     ;; Default
     ;; emacs.d-nn: Windows: Aporetic Sans Mono, then MonoLisa.  macOS and others: MonoLisa,
-    ;; then Aporetic (on macOS it is installed as the Nerd Font).  Height 160 on macOS,
-    ;; 140 elsewhere.
+    ;; then Aporetic (on macOS it is installed as the Nerd Font).  Height 100 on Windows,
+    ;; 160 elsewhere.
     (cl-loop for font in (append (if (eq system-type 'windows-nt)
                                      '("Aporetic Sans Mono" "MonoLisa Nerd Font")
                                    '("MonoLisa Nerd Font" "Aporetic Sans Mono"
@@ -93,7 +93,7 @@
              for spec = (font-spec :family font)
              when (find-font spec)
              return (set-face-attribute 'default nil :family font
-                                        :height (if (eq system-type 'darwin) 160 140)))
+                                        :height (if (eq system-type 'windows-nt) 100 160)))
 
     ;; Font Ligature
     ;; (cl-loop for chars in '("::" "..." "->" "=>" "<=" ">=" "!==" "!=" "===" "==")
