@@ -31,8 +31,8 @@ alias ga git add $*
 alias gd git diff $*
 alias gco git checkout $*
 alias grs git reset $*
-alias gps git push
+alias gu git push
 alias gpt git push --tag
-alias gpl git pull
+alias gf git pull --ff-only
 alias gplr git pull --rebase
 alias gl git log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit -5
