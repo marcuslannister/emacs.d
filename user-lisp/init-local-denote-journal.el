@@ -21,6 +21,7 @@
 (use-package denote-journal
   :ensure t
   :hook (calendar-mode . denote-journal-calendar-mode)
+  :autoload denote-journal-path-to-new-or-existing-entry
   :custom
   (denote-journal-directory (expand-file-name "~/org/journal/"))
   (denote-journal-keyword "journal")
@@ -44,16 +45,29 @@
   (interactive)
   (org-capture nil "j"))
 
+(defun my/denote-journal--insert-heading ()
+  "Insert a heading with the time at the end of the buffer."
+  (goto-char (point-max))
+  (unless (bolp)
+    (insert "\n"))
+  (insert (format-time-string "* %H:%M ")))
+
 (defun my/denote-journal-new-line ()
   "Open today's journal entry, and add a heading with the time at its end."
   (interactive)
   (denote-journal-new-or-existing-entry)
-  (goto-char (point-max))
-  (unless (bolp)
-    (insert "\n"))
-  (insert (format-time-string "* %H:%M "))
+  (my/denote-journal--insert-heading)
   (when (fboundp 'hel-insert-state)
     (hel-insert-state 1)))
+
+(defun my/denote-journal-add (text)
+  "Add TEXT under a heading with the time to today's journal entry, and save it.
+Return the file name.  A shell can call it through `emacsclient -e'."
+  (with-current-buffer (find-file-noselect (denote-journal-path-to-new-or-existing-entry))
+    (my/denote-journal--insert-heading)
+    (insert text "\n")
+    (save-buffer)
+    (buffer-file-name)))
 
 (defvar my/journelly-file
   "~/Library/Mobile Documents/iCloud~com~xenodium~Journelly/Documents/Journelly.org"

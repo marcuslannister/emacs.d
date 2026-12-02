@@ -56,6 +56,19 @@ insert state was turned on."
     (should (equal (list (concat "* 09:00 a\n" heading) t 1)
                    (init-local-denote-journal-tests--new-line "* 09:00 a")))))
 
+(ert-deftest init-local-denote-journal-add-appends-a-time-heading-and-saves ()
+  (let ((file (make-temp-file "journal" nil ".org" "* 09:00 a")))
+    (unwind-protect
+        (cl-letf (((symbol-function 'denote-journal-path-to-new-or-existing-entry)
+                   (lambda () file)))
+          (should (equal file (my/denote-journal-add "say \"hi\"")))
+          (kill-buffer (get-file-buffer file))
+          (should (equal (concat "* 09:00 a\n" (format-time-string "* %H:%M ") "say \"hi\"\n")
+                         (with-temp-buffer
+                           (insert-file-contents file)
+                           (buffer-string)))))
+      (delete-file file))))
+
 (ert-deftest init-local-denote-journal-new-entry-is-org ()
   (should (eq 'org (my/denote-journal--org-entry (lambda () denote-file-type))))
   (should (eq 'markdown-yaml denote-file-type)))
