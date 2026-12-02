@@ -26,7 +26,8 @@
         nil t))
 
 (ert-deftest init-local-denote-journal-binds-the-journal-keys ()
-  (should (equal '(("C-c j n" . my/denote-journal-new-line)
+  (should (equal '(("C-c j i" . my/journelly-open)
+                   ("C-c j n" . my/denote-journal-new-line)
                    ("C-c j o" . denote-journal-new-or-existing-entry)
                    ("C-c j l" . denote-journal-link-or-create-entry)
                    ("C-c j c" . my/denote-journal-capture))
@@ -58,6 +59,16 @@ insert state was turned on."
 (ert-deftest init-local-denote-journal-new-entry-is-org ()
   (should (eq 'org (my/denote-journal--org-entry (lambda () denote-file-type))))
   (should (eq 'markdown-yaml denote-file-type)))
+
+(ert-deftest init-local-denote-journal-journelly-opens-read-only ()
+  (let ((file (make-temp-file "journelly" nil ".org" "* a\n")))
+    (unwind-protect
+        (let ((my/journelly-file file))
+          (my/journelly-open)
+          (should (equal file (buffer-file-name)))
+          (should buffer-read-only)
+          (kill-buffer))
+      (delete-file file))))
 
 (ert-deftest init-local-denote-journal-capture-uses-the-j-template ()
   (let (called)

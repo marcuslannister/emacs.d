@@ -55,7 +55,17 @@
   (when (fboundp 'hel-insert-state)
     (hel-insert-state 1)))
 
+(defvar my/journelly-file
+  "~/Library/Mobile Documents/iCloud~com~xenodium~Journelly/Documents/Journelly.org"
+  "The Journelly journal that iCloud syncs to this Mac.")
+
+(defun my/journelly-open ()
+  "Open the Journelly journal read-only, so that Emacs does not overwrite the app's edits."
+  (interactive)
+  (find-file-read-only my/journelly-file))
+
 (my/hel-leader-bind
+ "C-c j i" #'my/journelly-open
  "C-c j n" #'my/denote-journal-new-line
  "C-c j o" #'denote-journal-new-or-existing-entry
  "C-c j l" #'denote-journal-link-or-create-entry
