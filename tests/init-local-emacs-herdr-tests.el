@@ -81,7 +81,11 @@
   (with-temp-buffer
     (insert "⏺ done\n")
     (goto-char (point-min))
-    (should (equal "done" (my/herdr--text-at-point)))))
+    (should (equal "done" (my/herdr--text-at-point))))
+  (with-temp-buffer
+    (insert "    • ! git status\n")
+    (goto-char (point-min))
+    (should (equal "! git status" (my/herdr--text-at-point)))))
 
 (ert-deftest init-local-emacs-herdr-text-at-point-uses-the-region ()
   (with-temp-buffer

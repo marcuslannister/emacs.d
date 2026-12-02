@@ -89,14 +89,14 @@ the one at ANCHOR, else at the region start, else at point."
      "\n")))
 
 (defun my/herdr--text-at-point ()
-  "Return the pane text of the region, or of the line without a leading ❯ or ⏺.
-Claude Code marks prompts with ❯ and replies with ⏺.  A line sent whole as
+  "Return the pane text of the region, or of the line without a leading mark.
+The marks are ❯ (prompt), ⏺ (reply), and ■ and • (list bullets).  A line sent as
 \"❯ ! cmd\" must start with \"!\" to run as a bash command."
   (string-trim
    (if (use-region-p)
        (my/herdr--pane-text (region-beginning) (region-end))
      (replace-regexp-in-string
-      "\\`[ \t\u00a0]*[❯⏺][ \t\u00a0]*" ""
+      "\\`[ \t\u00a0]*[❯⏺■•][ \t\u00a0]*" ""
       (my/herdr--pane-text (line-beginning-position) (line-end-position))))))
 
 (defun my/herdr-copy-pane-text ()

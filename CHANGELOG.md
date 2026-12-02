@@ -79,6 +79,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
+- `C-c m` (`my/herdr-send-raw`) sends a reply line such as `• ! git status` as `! git status`, so Claude Code runs it as a bash command. It removed only the `❯` and `⏺` marks, not the `■` and `•` list bullets.
 - The `SPC g` Which-Key label is now "git / text / ghostel". Which-Key cuts labels at 27 characters, so "git / translate / proofread / ghostel" showed as "git / translate / proofre..".
 - Eshell no longer fails after each command when `~/.z` has a line without `|`. eshell-z reads that file after each command and could not parse such a line. When the read fails, the line is now removed from the file and the file is read again.
 - `TAB` in Eshell completes commands and file names again with the Corfu popup. `esh-autosuggest` turns on `company-mode`, and its remap sent `TAB` to company, which searched only the Eshell history and said "No completion found". Company now leaves `TAB` alone, and Eshell turns on `corfu-mode`, because the Base turns it on only in `prog-mode`. The history preview still works with `<right>`, `C-f`, and `M-f`. In the Eshell popup, `RET` inserts the candidate and runs the line (`cd`, `TAB`, pick a directory, `RET`), and `TAB` only inserts it; other buffers keep `RET` as before. When the typed input is already a valid directory, the popup selects that input, not the first candidate, so `cd var/` `TAB` `RET` runs `cd var/`.
