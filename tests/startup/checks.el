@@ -154,7 +154,7 @@
 (defvar telega-before-auth-hook)
 (when (featurep 'telega)
   (error "telega is loaded at startup"))
-(unless (eq (and (memq 'my/telega-proxy telega-before-auth-hook) t)
+(unless (eq (and (memq 'my/telega-no-proxy telega-before-auth-hook) t)
             (eq system-type 'darwin))
   (error "The telega hook must be set on macOS and on no other system"))
 (unless (bound-and-true-p nn-leisure-menu-items)

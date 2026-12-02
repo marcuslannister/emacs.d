@@ -8,13 +8,13 @@
 ;; telega-server needs TDLib 1.8.66 or newer.  nix-config links it to ~/.local/share/tdlib on
 ;; the Apple silicon Macs (nixpkgs-unstable; the Intel Mac has none).  With TDLib in place,
 ;; the first `M-x telega' offers to build the server; build it again after a TDLib update.
-;; Telegram needs the proxy of the Base (`nn-proxy-port'), so the proxy is set before login.
+;; Telega uses no proxy.  TDLib keeps its proxy list in its own database, so a proxy that an
+;; earlier run enabled stays on until it is disabled; the hook disables it before login.
 ;;
 ;; Telega's default symbols need the Symbola font, which nix-config installs.  It is the
 ;; fallback for all Unicode, so it also covers odd characters inside messages.
 ;;; Code:
 
-(defvar nn-proxy-port)
 (defvar corfu-auto)
 (defvar nerd-icons-font-family)
 (defvar telega-avatar-workaround-gaps-for)
@@ -26,13 +26,11 @@
 (declare-function hel-set-initial-state "hel-core")
 (declare-function nerd-icons-codicon "nerd-icons" (icon-name &rest args))
 (declare-function nerd-icons-mdicon "nerd-icons" (icon-name &rest args))
-(declare-function telega--addProxy "telega-tdlib")
+(declare-function telega--disableProxy "telega-tdlib" (&optional callback))
 
-(defun my/telega-proxy ()
-  "Make telega use the local SOCKS5 proxy of the Base (`nn-proxy-port')."
-  (telega--addProxy
-   `(:server "localhost" :port ,nn-proxy-port :type (:@type "proxyTypeSocks5"))
-   :enable-p 'enable))
+(defun my/telega-no-proxy ()
+  "Make telega connect with no proxy, even if TDLib saved one earlier."
+  (telega--disableProxy))
 
 (defun my/telega-symbol-font-setup ()
   "Use Symbola as the last fallback font, as the telega FAQ advises.
@@ -89,7 +87,7 @@ Emacs shows a hex box.  Warn and go on when Symbola is not installed."
 
 (use-package telega
   :if (eq system-type 'darwin)
-  :hook ((telega-before-auth . my/telega-proxy)
+  :hook ((telega-before-auth . my/telega-no-proxy)
          (telega-chat-mode . telega-completions-setup-capf)
          (telega-chat-mode . my/telega-chat-popup-setup))
   :custom

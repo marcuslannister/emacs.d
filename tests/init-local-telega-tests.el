@@ -10,7 +10,6 @@
 
 (defvar features)
 (defvar nerd-icons-font-family)
-(defvar nn-proxy-port 7897)
 (defvar telega-avatar-workaround-gaps-for)
 (defvar telega-chatbuf--ewoc)
 (defvar telega-symbol-button-close)
@@ -46,10 +45,10 @@
     (init-local-telega-tests--load system)
     (should-not (bound-and-true-p telega-before-auth-hook))))
 
-(ert-deftest init-local-telega-sets-the-proxy-hook-on-macos ()
+(ert-deftest init-local-telega-sets-the-no-proxy-hook-on-macos ()
   (makunbound 'telega-before-auth-hook)
   (init-local-telega-tests--load 'darwin)
-  (should (memq 'my/telega-proxy telega-before-auth-hook)))
+  (should (memq 'my/telega-no-proxy telega-before-auth-hook)))
 
 (ert-deftest init-local-telega-chat-enables-corfu-for-manual-completion ()
   (let ((telega-chat-mode-hook nil)
@@ -65,14 +64,13 @@
       (should (local-variable-p 'corfu-auto)))
     (should corfu-auto)))
 
-(ert-deftest init-local-telega-proxy-is-socks5-on-the-base-port ()
+(ert-deftest init-local-telega-disables-the-saved-proxy ()
   (init-local-telega-tests--load 'darwin)
-  (let (args)
-    (cl-letf (((symbol-function 'telega--addProxy) (lambda (&rest a) (setq args a))))
-      (my/telega-proxy))
-    (should (equal '(:server "localhost" :port 7897 :type (:@type "proxyTypeSocks5"))
-                   (car args)))
-    (should (eq 'enable (plist-get (cdr args) :enable-p)))))
+  (let (called)
+    (cl-letf (((symbol-function 'telega--disableProxy) (lambda (&rest _) (setq called t)))
+              ((symbol-function 'telega--addProxy) (lambda (&rest _) (error "adds a proxy"))))
+      (my/telega-no-proxy))
+    (should called)))
 
 (ert-deftest init-local-telega-font-falls-back-to-symbola-when-installed ()
   (require 'warnings)
