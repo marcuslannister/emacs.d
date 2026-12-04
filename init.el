@@ -42,7 +42,11 @@
     (cl-loop for font in '("Segoe UI Symbol" "Apple Symbols" "Symbol")
              for spec = (font-spec :family font)
              when (find-font spec)
-             return (set-fontset-font t 'symbol spec))
+             return (progn
+                      (set-fontset-font t 'symbol spec)
+                      ;; emacs.d-nn: Braille (#x2800..#x28FF) is its own script, not
+                      ;; `symbol', so the Unicode line leaves it on Segoe UI (0 Braille).
+                      (set-fontset-font t 'braille spec)))
     ;; Emoji
     (cl-loop for font in '("Segoe UI Emoji" "Apple Color Emoji" "Noto Color Emoji")
              for spec = (font-spec :family font)
@@ -56,24 +60,31 @@
                       (set-fontset-font t '(#xe000 . #xf8ff) spec)
                       (set-fontset-font t '(#xf0000 . #xfffff) spec)))
     ;; Extra
-    ;; emacs.d-nn: the same first fonts as the default font below.  Maple Mono NL is not
-    ;; installed here, and Apple Symbols then draws box characters with seams.
-    (cl-loop for font in (append (if (eq system-type 'windows-nt)
-                                     '("Aporetic Sans Mono" "MonoLisa Nerd Font")
-                                   '("MonoLisa Nerd Font" "Aporetic Sans Mono"
-                                     "AporeticSansMono Nerd Font"))
-                                 '("Maple Mono NL NF CN"))
+    ;; emacs.d-nn: prepend installed monospace fonts in reverse priority order so the
+    ;; first font wins for glyphs it has, while OpenMono Nerd / Aporetic Sans Mono and
+    ;; the symbol/braille fontset stay as fallbacks for missing geometric shapes and
+    ;; Braille.  Box Drawing and Block Elements extend to #x259F (Base stopped at #x257F).
+    (cl-loop for font in (reverse
+                          (if (eq system-type 'windows-nt)
+                              '("Maple Mono NL NF CN" "OpenMono Nerd"
+                                "Aporetic Sans Mono" "MonoLisa Nerd Font")
+                            '("MonoLisa Nerd Font" "Aporetic Sans Mono"
+                              "AporeticSansMono Nerd Font" "Maple Mono NL NF CN")))
              for spec = (font-spec :family font)
              when (find-font spec)
-             return (progn
-                      ;; Box Drawing and Block Elements.  emacs.d-nn: the range was up to #x257F only.
-                      (set-fontset-font t '(#x2500 . #x259F) spec)
-                      ;; Geometric Shapes
-                      (set-fontset-font t '(#x25A0 . #x25FF) spec)))
+             do (progn
+                  ;; Box Drawing and Block Elements
+                  (set-fontset-font t '(#x2500 . #x259F) spec nil 'prepend)
+                  ;; Geometric Shapes
+                  (set-fontset-font t '(#x25A0 . #x25FF) spec nil 'prepend)
+                  ;; Braille Patterns
+                  (set-fontset-font t '(#x2800 . #x28FF) spec nil 'prepend)))
     ;; Chinese
-    ;; emacs.d-nn: Maple Mono NF CN first.
-    (cl-loop for font in '("Maple Mono NF CN" "LXGW WenKai Mono" "Sarasa Mono SC"
-                           "Microsoft YaHei" "DengXian" "Simhei")
+    ;; emacs.d-nn: Maple Mono NL NF CN first on Windows; Maple Mono NF CN elsewhere.
+    (cl-loop for font in (append (when (eq system-type 'windows-nt)
+                                   '("Maple Mono NL NF CN"))
+                                 '("Maple Mono NF CN" "LXGW WenKai Mono" "Sarasa Mono SC"
+                                   "Microsoft YaHei" "DengXian" "Simhei"))
              for spec = (font-spec :family font)
              when (find-font spec)
              return (progn
@@ -81,11 +92,12 @@
                       ;; Greek letters
                       (set-fontset-font t '(#x0370 . #x03FF) spec)))
     ;; Default
-    ;; emacs.d-nn: Windows: Aporetic Sans Mono, then MonoLisa.  macOS and others: MonoLisa,
-    ;; then Aporetic (on macOS it is installed as the Nerd Font).  Height 100 on Windows,
-    ;; 160 elsewhere.
+    ;; emacs.d-nn: Windows: Maple Mono NL NF CN, OpenMono Nerd, Aporetic Sans Mono,
+    ;; then MonoLisa.  macOS and others: MonoLisa, then Aporetic (on macOS it is
+    ;; installed as the Nerd Font).  Height 100 on Windows, 160 elsewhere.
     (cl-loop for font in (append (if (eq system-type 'windows-nt)
-                                     '("Aporetic Sans Mono" "MonoLisa Nerd Font")
+                                     '("Maple Mono NL NF CN" "OpenMono Nerd"
+                                       "Aporetic Sans Mono" "MonoLisa Nerd Font")
                                    '("MonoLisa Nerd Font" "Aporetic Sans Mono"
                                      "AporeticSansMono Nerd Font"))
                                  '("IBM Plex Mono" "JetBrains Mono" "Iosevka SS13"
