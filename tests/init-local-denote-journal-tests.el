@@ -7,8 +7,10 @@
 (require 'cl-lib)
 (require 'ert)
 (require 'use-package)
+(require 'warnings)
 
 (defvar denote-file-type 'markdown-yaml)
+(defvar journelly-to-denote-journal-source-file)
 
 (defvar init-local-denote-journal-tests--keys nil
   "The (KEY . COMMAND) pairs that the module binds.")
@@ -26,14 +28,54 @@
         nil t))
 
 (ert-deftest init-local-denote-journal-binds-the-journal-keys ()
-  (should (equal '(("C-c j i" . my/journelly-open)
-                   ("C-c j n" . my/denote-journal-new-line)
-                   ("C-c j o" . denote-journal-new-or-existing-entry)
-                   ("C-c j l" . denote-journal-link-or-create-entry)
-                   ("C-c j c" . my/denote-journal-capture))
-                 (reverse init-local-denote-journal-tests--keys)))
+  (let ((expected '(("C-c j i" . my/journelly-open)
+                    ("C-c j n" . my/denote-journal-new-line)
+                    ("C-c j o" . denote-journal-new-or-existing-entry)
+                    ("C-c j l" . denote-journal-link-or-create-entry)
+                    ("C-c j c" . my/denote-journal-capture))))
+    (when (file-directory-p my/journelly-to-denote-journal-directory)
+      (setq expected (append expected '(("C-c j s" . journelly-to-denote-journal-sync)))))
+    (should (equal expected (reverse init-local-denote-journal-tests--keys))))
   (should (commandp #'my/denote-journal-new-line))
   (should (commandp #'my/denote-journal-capture)))
+
+(ert-deftest init-local-denote-journal-missing-sync-checkout-warns-and-skips-key ()
+  (let ((my/journelly-to-denote-journal-directory "/nonexistent/journelly-to-denote-journal/")
+        (init-local-denote-journal-tests--keys nil)
+        warned)
+    (cl-letf (((symbol-function 'display-warning) (lambda (&rest args) (setq warned args))))
+      (my/journelly-to-denote-journal-register))
+    (should warned)
+    (should (string-match-p "/nonexistent/journelly-to-denote-journal/" (nth 1 warned)))
+    (should-not init-local-denote-journal-tests--keys)))
+
+(ert-deftest init-local-denote-journal-present-sync-checkout-registers-autoload-and-key ()
+  (let* ((dir (make-temp-file "journelly-pkg-" t))
+         (my/journelly-to-denote-journal-directory (file-name-as-directory dir))
+         (my/journelly-file "/tmp/test-journelly.org")
+         (journelly-to-denote-journal-source-file nil)
+         (load-path load-path)
+         (init-local-denote-journal-tests--keys nil)
+         (cmds '(journelly-to-denote-journal-sync
+                 journelly-to-denote-journal-sync-all
+                 journelly-to-denote-journal-preview))
+         (saved-fns (mapcar (lambda (sym) (cons sym (and (fboundp sym) (symbol-function sym))))
+                            cmds)))
+    (unwind-protect
+        (progn
+          (dolist (sym cmds) (fmakunbound sym))
+          (my/journelly-to-denote-journal-register)
+          (should (member my/journelly-to-denote-journal-directory load-path))
+          (should (equal journelly-to-denote-journal-source-file my/journelly-file))
+          (should (equal '(("C-c j s" . journelly-to-denote-journal-sync))
+                         init-local-denote-journal-tests--keys))
+          (dolist (sym cmds)
+            (should (autoloadp (symbol-function sym)))))
+      (dolist (pair saved-fns)
+        (if (cdr pair)
+            (fset (car pair) (cdr pair))
+          (fmakunbound (car pair))))
+      (delete-directory dir t))))
 
 (defun init-local-denote-journal-tests--new-line (text)
   "Run `my/denote-journal-new-line' on an entry with TEXT.

@@ -73,10 +73,34 @@ Return the file name.  A shell can call it through `emacsclient -e'."
   "~/Library/Mobile Documents/iCloud~com~xenodium~Journelly/Documents/Journelly.org"
   "The Journelly journal that iCloud syncs to this Mac.")
 
+(defvar my/journelly-to-denote-journal-directory
+  (expand-file-name "~/Projects/journelly-to-denote-journal/")
+  "Folder of the local `journelly-to-denote-journal' package checkout.")
+
+(defvar journelly-to-denote-journal-source-file)
+(declare-function journelly-to-denote-journal-sync "journelly-to-denote-journal")
+
 (defun my/journelly-open ()
   "Open the Journelly journal read-only, so that Emacs does not overwrite the app's edits."
   (interactive)
   (find-file-read-only my/journelly-file))
+
+(defun my/journelly-to-denote-journal-register ()
+  "Register `journelly-to-denote-journal' autoloads and leader key when present."
+  (if (file-directory-p my/journelly-to-denote-journal-directory)
+      (progn
+        (add-to-list 'load-path my/journelly-to-denote-journal-directory)
+        (setq journelly-to-denote-journal-source-file my/journelly-file)
+        (autoload 'journelly-to-denote-journal-sync "journelly-to-denote-journal" nil t)
+        (autoload 'journelly-to-denote-journal-sync-all "journelly-to-denote-journal" nil t)
+        (autoload 'journelly-to-denote-journal-preview "journelly-to-denote-journal" nil t)
+        (my/hel-leader-bind
+         "C-c j s" #'journelly-to-denote-journal-sync))
+    (display-warning
+     'init-local
+     (format "journelly-to-denote-journal is missing at %s; skipping sync command."
+             my/journelly-to-denote-journal-directory)
+     :warning)))
 
 (my/hel-leader-bind
  "C-c j i" #'my/journelly-open
@@ -84,6 +108,8 @@ Return the file name.  A shell can call it through `emacsclient -e'."
  "C-c j o" #'denote-journal-new-or-existing-entry
  "C-c j l" #'denote-journal-link-or-create-entry
  "C-c j c" #'my/denote-journal-capture)
+
+(my/journelly-to-denote-journal-register)
 
 (provide 'init-local-denote-journal)
 ;;; init-local-denote-journal.el ends here
