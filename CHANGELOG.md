@@ -5,7 +5,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 ## Unreleased
 
 ### Added
-- `SPC j s` (`C-c j s`) runs `journelly-to-denote-journal-sync` (pinned at `v0.1.0` in `init-local-package-list.el` through `async-installer`), incrementally syncing new entries and resized photos from iCloud `Journelly.org` into `~/org/journal/` without modifying `Journelly.org`. Also autoloads `journelly-to-denote-journal-preview` and `journelly-to-denote-journal-sync-all`.
+- `SPC j s` (`C-c j s`) runs `journelly-denote-sync` (pinned at `v0.2.0` in `init-local-package-list.el` through `async-installer`), incrementally syncing new entries and resized photos from iCloud `Journelly.org` into `~/org/journal/` without modifying `Journelly.org`. Also autoloads `journelly-denote-preview` and `journelly-denote-sync-all`.
 - `my/denote-journal-add` adds a `* HH:MM` heading with a text to today's Denote journal entry and saves it, so a shell can write to the journal: `emacsclient -e '(my/denote-journal-add "text")'`. It creates the entry when the day has none.
 - `SPC j i` (`C-c j i`) opens the Journelly journal from iCloud Drive read-only, so Emacs does not overwrite the edits of the Journelly app. On a machine without the file, the key gives an error.
 - Emacs runs in GMT+8 whatever the system time zone is (`init-local-time-zone.el`), so the agenda, its "now" line, the calendar, Org timestamps, and the Denote journal use GMT+8 days and times. Git, shell commands, and other subprocesses keep the system zone. When the system zone is already GMT+8, only the zone name changes (`+08` for `CST`).
