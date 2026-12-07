@@ -54,9 +54,9 @@
 
 ;; Incremental read-only sync from iCloud Journelly.org into Denote Journal.
 ;; Pinned to a tag; dependencies (`denote', `denote-journal') come from package.el.
-(async-installer-git-add "https://github.com/marcuslannister/journelly-to-denote-journal.git"
-                         :tag "v0.1.0"
-                         :main "journelly-to-denote-journal.el")
+(async-installer-git-add "https://github.com/marcuslannister/journelly-denote.git"
+                         :tag "v0.2.0"
+                         :main "journelly-denote.el")
 
 (provide 'init-local-package-list)
 ;;; init-local-package-list.el ends here

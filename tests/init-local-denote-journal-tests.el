@@ -9,7 +9,7 @@
 (require 'use-package)
 
 (defvar denote-file-type 'markdown-yaml)
-(defvar journelly-to-denote-journal-source-file)
+(defvar journelly-denote-source-file)
 
 (defvar init-local-denote-journal-tests--keys nil
   "The (KEY . COMMAND) pairs that the module binds.")
@@ -28,7 +28,7 @@
 
 (ert-deftest init-local-denote-journal-binds-the-journal-keys ()
   (should (equal '(("C-c j i" . my/journelly-open)
-                   ("C-c j s" . journelly-to-denote-journal-sync)
+                   ("C-c j s" . journelly-denote-sync)
                    ("C-c j n" . my/denote-journal-new-line)
                    ("C-c j o" . denote-journal-new-or-existing-entry)
                    ("C-c j l" . denote-journal-link-or-create-entry)
@@ -36,10 +36,10 @@
                  (reverse init-local-denote-journal-tests--keys)))
   (should (commandp #'my/denote-journal-new-line))
   (should (commandp #'my/denote-journal-capture))
-  (should (equal journelly-to-denote-journal-source-file my/journelly-file))
-  (dolist (sym '(journelly-to-denote-journal-sync
-                 journelly-to-denote-journal-sync-all
-                 journelly-to-denote-journal-preview))
+  (should (equal journelly-denote-source-file my/journelly-file))
+  (dolist (sym '(journelly-denote-sync
+                 journelly-denote-sync-all
+                 journelly-denote-preview))
     (should (autoloadp (symbol-function sym)))))
 
 (defun init-local-denote-journal-tests--new-line (text)

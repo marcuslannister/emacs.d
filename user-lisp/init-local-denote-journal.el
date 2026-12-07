@@ -73,8 +73,8 @@ Return the file name.  A shell can call it through `emacsclient -e'."
   "~/Library/Mobile Documents/iCloud~com~xenodium~Journelly/Documents/Journelly.org"
   "The Journelly journal that iCloud syncs to this Mac.")
 
-(defvar journelly-to-denote-journal-source-file)
-(declare-function journelly-to-denote-journal-sync "journelly-to-denote-journal")
+(defvar journelly-denote-source-file)
+(declare-function journelly-denote-sync "journelly-denote")
 
 (defun my/journelly-open ()
   "Open the Journelly journal read-only, so that Emacs does not overwrite the app's edits."
@@ -82,14 +82,14 @@ Return the file name.  A shell can call it through `emacsclient -e'."
   (find-file-read-only my/journelly-file))
 
 ;; Pinned Git package (see init-local-package-list.el); autoload to keep startup deferred.
-(setq journelly-to-denote-journal-source-file my/journelly-file)
-(autoload 'journelly-to-denote-journal-sync "journelly-to-denote-journal" nil t)
-(autoload 'journelly-to-denote-journal-sync-all "journelly-to-denote-journal" nil t)
-(autoload 'journelly-to-denote-journal-preview "journelly-to-denote-journal" nil t)
+(setq journelly-denote-source-file my/journelly-file)
+(autoload 'journelly-denote-sync "journelly-denote" nil t)
+(autoload 'journelly-denote-sync-all "journelly-denote" nil t)
+(autoload 'journelly-denote-preview "journelly-denote" nil t)
 
 (my/hel-leader-bind
  "C-c j i" #'my/journelly-open
- "C-c j s" #'journelly-to-denote-journal-sync
+ "C-c j s" #'journelly-denote-sync
  "C-c j n" #'my/denote-journal-new-line
  "C-c j o" #'denote-journal-new-or-existing-entry
  "C-c j l" #'denote-journal-link-or-create-entry
