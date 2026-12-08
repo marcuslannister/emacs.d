@@ -41,3 +41,17 @@ _Avoid_: Importance, severity
 **Open Task**:
 A Task whose TODO state is not a done state. Done-state membership follows the configured Org workflow.
 _Avoid_: Active item, pending record
+
+## Journal
+
+**Journal entry**:
+The journal file for one day. It holds one Journal heading for each thing written that day.
+_Avoid_: Journal note, daily note
+
+**Journal heading**:
+One timed heading in a Journal entry. It is the smallest part of the journal that a link can point to.
+_Avoid_: Journal line, journal item
+
+**Notes Inbox**:
+The `* Inbox` heading in `~/org/notes.org`. It collects links and ideas for the to-do list. It is not the org-gtd inbox.
+_Avoid_: Inbox (without a qualifier), GTD inbox
