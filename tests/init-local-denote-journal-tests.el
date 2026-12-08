@@ -13,6 +13,7 @@
 
 (defvar denote-file-type 'markdown-yaml)
 (defvar denote-journal-directory)
+(defvar denote-journal-interval)
 (defvar journelly-denote-source-file)
 
 (defvar init-local-denote-journal-tests--keys nil
@@ -458,6 +459,53 @@ text from the start of the line to point, and whether point is at the end of the
                               (init-local-denote-journal-tests--file-text other)))
       (should (equal "* Inbox\n** old item\n* Projects\n"
                      (init-local-denote-journal-tests--file-text inbox))))))
+
+(ert-deftest init-local-denote-journal-link-heading-ignores-a-date-in-a-title ()
+  (init-local-denote-journal-tests--with-files (dir _entry _inbox)
+    (let ((copy (expand-file-name "20261210T100000--copy-of-20261208T090000__journal.org" dir)))
+      (write-region "* 10:00 copy\n" nil copy nil 'quiet)
+      ;; The identifier of the file is December 10, whatever its title says.
+      (should-error (init-local-denote-journal-tests--link-heading "* Top\n" "Top" "2026-12-08")
+                    :type 'user-error)
+      (should (equal "* 10:00 copy\n" (init-local-denote-journal-tests--file-text copy)))
+      (should-not (get-file-buffer copy)))))
+
+(ert-deftest init-local-denote-journal-link-heading-looks-for-the-day-not-the-interval ()
+  (init-local-denote-journal-tests--with-files (_dir _entry _inbox)
+    (let ((denote-journal-interval 'monthly)
+          (get-entry (symbol-function 'denote-journal--get-entry))
+          interval)
+      (cl-letf (((symbol-function 'denote-journal--get-entry)
+                 (lambda (date interval-arg)
+                   (setq interval interval-arg)
+                   (funcall get-entry date interval-arg))))
+        ;; Only a December 7 entry exists: it is no entry for December 8.
+        (should-error (init-local-denote-journal-tests--link-heading "* Top\n" "Top" "2026-12-08")
+                      :type 'user-error)
+        (should (string-match-p "denote:20261207T090000::#h:"
+                                (car (init-local-denote-journal-tests--link-heading
+                                      "* Top\n" "Top" "2026-12-07")))))
+      (should (eq 'daily interval)))))
+
+(ert-deftest init-local-denote-journal-heading-to-inbox-ignores-a-nested-inbox ()
+  (init-local-denote-journal-tests--with-files (_dir entry inbox)
+    (write-region "* Projects\n** Inbox\n** Tasks\n* Inbox :tag:\n** Good\n* Last\n"
+                  nil inbox nil 'quiet)
+    (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
+      (my/denote-journal-heading-to-inbox))
+    ;; The link goes to the end of the level-1 `* Inbox' (it has a tag), not into Projects.
+    (should (string-match-p
+             (concat "\\`\\* Projects\n\\*\\* Inbox\n\\*\\* Tasks\n\\* Inbox :tag:\n\\*\\* Good\n"
+                     "\\*\\* \\[\\[denote:20261207T090000::#h:[^]]+\\]"
+                     "\\[2026-12-07 09:00 morning\\]\\]\n\\* Last\n\\'")
+             (init-local-denote-journal-tests--file-text inbox))))
+  (init-local-denote-journal-tests--with-files (_dir entry inbox)
+    ;; A nested `Inbox' alone is no Notes Inbox.
+    (write-region "* Projects\n** Inbox\n" nil inbox nil 'quiet)
+    (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
+      (should-error (my/denote-journal-heading-to-inbox) :type 'user-error)
+      (should-not (org-entry-get nil "CUSTOM_ID")))
+    (should (equal "* Projects\n** Inbox\n" (init-local-denote-journal-tests--file-text inbox)))))
 
 (provide 'init-local-denote-journal-tests)
 ;;; init-local-denote-journal-tests.el ends here

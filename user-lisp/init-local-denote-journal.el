@@ -13,7 +13,6 @@
 (declare-function hel-insert-state "hel-core")
 (declare-function my/hel-leader-bind "init-local-hel")
 ;; Denote and Org load when a command first needs them.
-(defvar denote-journal-interval)
 (declare-function denote-journal--get-entry "denote-journal")
 (declare-function denote-journal-select-file-prompt "denote-journal")
 (declare-function denote-journal-file-is-journal-p "denote-journal")
@@ -28,7 +27,6 @@
 (declare-function org-back-to-heading "org")
 (declare-function org-current-level "org")
 (declare-function org-end-of-subtree "org")
-(declare-function org-find-exact-headline-in-buffer "org")
 (declare-function my/append-review--path "init-local-append-review")
 (declare-function org-link-make-string "ol")
 
@@ -116,11 +114,17 @@ unsaved changes is a `user-error'."
   "Return the Journal entry file for DATE, a YYYY-MM-DD string.
 Use the lookup of Denote Journal, and ask which one when there are several.
 Signal a `user-error' when there is none."
-  (let ((files (seq-filter (lambda (file)
-                             (and (string-suffix-p ".org" file)
-                                  (denote-journal-file-is-journal-p file)))
-                           (denote-journal--get-entry (denote-valid-date-p date)
-                                                      denote-journal-interval))))
+  (let* ((time (denote-valid-date-p date))
+         (day (format-time-string "%F" time))
+         (files (seq-filter
+                 (lambda (file)
+                   (and (string-suffix-p ".org" file)
+                        (denote-journal-file-is-journal-p file)
+                        ;; The lookup matches a date anywhere in the name, also in a title.
+                        (equal day (denote-id-to-date
+                                    (denote-retrieve-filename-identifier file)))))
+                 ;; The day, not the interval of `denote-journal-interval'.
+                 (denote-journal--get-entry time 'daily))))
     (unless files
       (user-error "No Journal entry for %s" date))
     (denote-journal-select-file-prompt files)))
@@ -180,8 +184,11 @@ Signal a `user-error' when there is no such heading."
   (save-excursion
     (save-restriction
       (widen)
-      (goto-char (or (org-find-exact-headline-in-buffer "Inbox" nil t)
-                     (user-error "No `* Inbox' heading in %s" (buffer-name))))
+      (goto-char (point-min))
+      ;; Not `org-find-exact-headline-in-buffer': it finds an `Inbox' of any level.
+      (let ((case-fold-search nil))
+        (unless (re-search-forward "^\\* Inbox\\(?:[ \t]+:[[:alnum:]_@#%:]+:\\)?[ \t]*$" nil t)
+          (user-error "No `* Inbox' heading in %s" (buffer-name))))
       (org-end-of-subtree t t)
       (point))))
 
