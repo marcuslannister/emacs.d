@@ -86,6 +86,9 @@ Return the file name.  A shell can call it through `emacsclient -e'."
 (autoload 'journelly-denote-sync "journelly-denote" nil t)
 (autoload 'journelly-denote-sync-all "journelly-denote" nil t)
 (autoload 'journelly-denote-preview "journelly-denote" nil t)
+(autoload 'journelly-denote-preview-all "journelly-denote" nil t)
+(autoload 'journelly-denote-preview-existing-links "journelly-denote" nil t)
+(autoload 'journelly-denote-convert-existing-links "journelly-denote" nil t)
 
 (my/hel-leader-bind
  "C-c j i" #'my/journelly-open

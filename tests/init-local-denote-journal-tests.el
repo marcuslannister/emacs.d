@@ -39,7 +39,10 @@
   (should (equal journelly-denote-source-file my/journelly-file))
   (dolist (sym '(journelly-denote-sync
                  journelly-denote-sync-all
-                 journelly-denote-preview))
+                 journelly-denote-preview
+                 journelly-denote-preview-all
+                 journelly-denote-preview-existing-links
+                 journelly-denote-convert-existing-links))
     (should (autoloadp (symbol-function sym)))))
 
 (defun init-local-denote-journal-tests--new-line (text)
