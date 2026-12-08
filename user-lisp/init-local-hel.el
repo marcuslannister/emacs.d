@@ -28,14 +28,20 @@
 (defvar hel-state)
 (defvar hel-leader-ctrl-meta-prefix)
 (defvar hel--cursors-table)
+(defvar hel--extend-selection)
+(defvar hel-search--session)
 (declare-function nn-mode-line-set "init-display")
 (declare-function hel-keymap-global-set "hel-core")
 (declare-function hel-keymap-set "hel-core")
 (declare-function hel-set-initial-state "hel-core")
 (declare-function hel-set-single-cursor-command "hel-core")
+(declare-function hel-normal-state "hel-core")
+(declare-function hel-emacs-state "hel-core")
 (declare-function hel-mode "hel")
 (declare-function hel-end-of-line "hel-commands")
+(declare-function hel-extend-selection "hel-commands")
 (declare-function hel-mark-inner-word "hel-commands")
+(declare-function hel-normal-state-escape "hel-commands")
 (declare-function hel-construct-search-pattern "hel-search")
 (declare-function hel-search-next "hel-search")
 
@@ -298,6 +304,28 @@ element (\"%e\") of the buffer-local format, and only once."
         (cons 'box (cdr value))
       value)))
 
+(defun my/hel--special-mode-initial-state (original &optional buffer)
+  "Use Normal state for plain `special-mode', leaving derived modes alone."
+  (with-current-buffer (or buffer (current-buffer))
+    (if (eq major-mode 'special-mode)
+        'normal
+      (funcall original buffer))))
+
+(defun my/hel-special-extend-selection ()
+  "Switch to Hel Normal state when needed, and start extending selection."
+  (interactive)
+  (unless (eq hel-state 'normal)
+    (hel-normal-state 1))
+  (hel-extend-selection 1))
+
+(defun my/hel-special-escape ()
+  "Clear selection or search in Normal state; return derived modes to Emacs state."
+  (interactive)
+  (if (or hel--extend-selection (region-active-p) hel-search--session
+          (eq major-mode 'special-mode))
+      (hel-normal-state-escape)
+    (hel-emacs-state 1)))
+
 (defun my/hel--configure ()
   "Configure Hel and hel-leader once both are loaded."
   (hel-define-command my/hel-search-word-at-point (count)
@@ -313,6 +341,12 @@ manual selection is searched as-is instead of being replaced."
     (hel-search-next count))
   (hel-set-initial-state 'dired-mode 'emacs)
   (advice-add 'hel-state-property :around #'my/hel--dired-cursor)
+  (advice-add 'hel-initial-state :around #'my/hel--special-mode-initial-state)
+  (hel-keymap-set special-mode-map
+    "v" #'my/hel-special-extend-selection)
+  (hel-keymap-set special-mode-map :state 'normal
+    "q" #'quit-window
+    "<escape>" #'my/hel-special-escape)
   (hel-set-initial-state 'magit-mode 'emacs)
   ;; Eshell is a prompt: start typing at once.  Hel would pick Normal state, where
   ;; letters are commands.

@@ -313,6 +313,31 @@
   (unless (member '(:eval (my/hel-mode-line-state)) mode-line-format)
     (error "The Hel state is not in the mode line")))
 
+;; Plain `special-mode' starts in Hel Normal state so `v', arrow keys, `y', and
+;; `q' work immediately, while derived modes still start in Emacs state and can
+;; press `v' to enter Normal state with extending selection.
+(let ((buf (generate-new-buffer " *hel-special-check*")))
+  (unwind-protect
+      (with-current-buffer buf
+        (special-mode)
+        (unless (and (eq hel-state 'normal)
+                     (eq (key-binding (kbd "v")) 'hel-extend-selection)
+                     (eq (key-binding (kbd "y")) 'hel-copy)
+                     (eq (key-binding (kbd "q")) 'quit-window))
+          (error "special-mode does not start in Normal state with v, y, q: %S %S %S %S"
+                 hel-state (key-binding (kbd "v")) (key-binding (kbd "y"))
+                 (key-binding (kbd "q")))))
+    (when (buffer-live-p buf) (kill-buffer buf))))
+(let ((buf (generate-new-buffer " *hel-tabulated-check*")))
+  (unwind-protect
+      (with-current-buffer buf
+        (tabulated-list-mode)
+        (unless (and (eq hel-state 'emacs)
+                     (eq (key-binding (kbd "v")) 'my/hel-special-extend-selection))
+          (error "Derived special-mode changed initial state or lost v: %S %S"
+                 hel-state (key-binding (kbd "v")))))
+    (when (buffer-live-p buf) (kill-buffer buf))))
+
 ;; The server has the default name, so plain `emacsclient' reaches it.  Anvil is on
 ;; where it runs (macOS and Windows): the worker pool is in, the org module stays
 ;; out, and the bridge script goes to the config root.

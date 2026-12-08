@@ -15,6 +15,8 @@
 ;; variables that they bind with `let'.
 (defvar hel-mode)
 (defvar hel-state)
+(defvar hel--extend-selection)
+(defvar hel-search--session)
 (defvar my/async-installer-after-install-hook nil)
 (defvar nn-first-input-hook nil)
 
@@ -211,6 +213,51 @@
               ((symbol-function 'my/hel--activate) (lambda () t)))
       (my/hel-setup))
     (should-not my/async-installer-after-install-hook)))
+
+;;;; Special mode selection and quit
+
+(ert-deftest init-local-hel-special-mode-initial-state-only-affects-plain-special-mode ()
+  (with-temp-buffer
+    (special-mode)
+    (should (eq 'normal (my/hel--special-mode-initial-state
+                         (lambda (&optional _) 'emacs)))))
+  (with-temp-buffer
+    (let ((major-mode 'tabulated-list-mode))
+      (should (eq 'emacs (my/hel--special-mode-initial-state
+                          (lambda (&optional _) 'emacs)))))))
+
+(ert-deftest init-local-hel-special-extend-and-escape ()
+  (let ((hel-state 'emacs)
+        switched extended escaped returned)
+    (cl-letf (((symbol-function 'hel-normal-state)
+               (lambda (&optional arg) (setq hel-state 'normal switched arg)))
+              ((symbol-function 'hel-extend-selection)
+               (lambda (arg) (setq extended arg)))
+              ((symbol-function 'hel-normal-state-escape)
+               (lambda () (setq escaped t)))
+              ((symbol-function 'hel-emacs-state)
+               (lambda (&optional arg) (setq returned arg))))
+      (my/hel-special-extend-selection)
+      (should (eq hel-state 'normal))
+      (should (eql 1 switched))
+      (should (eql 1 extended))
+      ;; In plain special-mode, Escape stays in Normal state and clears selection.
+      (with-temp-buffer
+        (special-mode)
+        (let ((hel--extend-selection nil)
+              (hel-search--session nil))
+          (my/hel-special-escape)
+          (should escaped)
+          (should-not returned)))
+      ;; In a derived mode with no active selection/search, Escape returns to Emacs state.
+      (setq escaped nil)
+      (with-temp-buffer
+        (let ((major-mode 'tabulated-list-mode)
+              (hel--extend-selection nil)
+              (hel-search--session nil))
+          (my/hel-special-escape)
+          (should-not escaped)
+          (should (eql 1 returned)))))))
 
 (provide 'init-local-hel-tests)
 ;;; init-local-hel-tests.el ends here
