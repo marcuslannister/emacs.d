@@ -100,6 +100,7 @@
     "C-c j o" "Open today's entry"    "C-c j l" "Link to an entry"
     "C-c j c" "Capture to journal"    "C-c j n" "New line with time"
     "C-c j i" "Journelly (read-only)" "C-c j s" "Sync Journelly"
+    "C-c j h" "Link to a heading"     "C-c j t" "Heading to Notes Inbox"
     "C-c n" "notes"                   "C-c n r" "refile note"
     "C-c n r t" "Refile to Today"     "C-c n r i" "Refile to Inbox"
     "C-c n d" "Note to bottom"        "C-c n n" "Append note"
