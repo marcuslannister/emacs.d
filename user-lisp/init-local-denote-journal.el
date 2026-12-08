@@ -13,9 +13,11 @@
 (declare-function hel-insert-state "hel-core")
 (declare-function my/hel-leader-bind "init-local-hel")
 ;; Denote and Org load when a command first needs them.
-(defvar denote-journal-directory)
-(declare-function denote-journal-directory "denote-journal")
+(defvar denote-journal-interval)
+(declare-function denote-journal--get-entry "denote-journal")
+(declare-function denote-journal-select-file-prompt "denote-journal")
 (declare-function denote-journal-file-is-journal-p "denote-journal")
+(declare-function denote-valid-date-p "denote")
 (declare-function denote-retrieve-filename-identifier "denote")
 (declare-function denote-id-to-date "denote")
 (declare-function denote-link-ol-get-id "denote")
@@ -26,6 +28,8 @@
 (declare-function org-back-to-heading "org")
 (declare-function org-current-level "org")
 (declare-function org-end-of-subtree "org")
+(declare-function org-find-exact-headline-in-buffer "org")
+(declare-function my/append-review--path "init-local-append-review")
 (declare-function org-link-make-string "ol")
 
 (defun my/denote-journal--org-entry (fn &rest args)
@@ -84,39 +88,47 @@ Return the file name.  A shell can call it through `emacsclient -e'."
     (save-buffer)
     (buffer-file-name)))
 
-(defvar my/denote-journal-notes-inbox-file "~/org/notes.org"
-  "The Org file that holds the Notes Inbox, its `* Inbox' heading.")
+(defun my/denote-journal--require-saved (buffer)
+  "Signal a `user-error' when BUFFER has unsaved changes.
+The link commands save a Journal entry and the Notes Inbox file.  They must
+not save edits that the user did not make with them."
+  (when (buffer-modified-p buffer)
+    (user-error "Save %s first" (buffer-name buffer))))
 
-(defun my/denote-journal--heading-link ()
-  "Return an Org link to the Journal heading at point.
-The buffer is a Journal entry.  The link text is the date of the entry
-and the heading title.  A heading with no CUSTOM_ID gets one in the form
-that Denote uses for heading links, and the entry is saved then."
-  (let* ((tick (buffer-chars-modified-tick))
-         (custom-id (denote-link-ol-get-id))
+(defun my/denote-journal--save-id-and-link ()
+  "Return an Org link to the Journal heading at point, and save its ID.
+The buffer is a Journal entry.  The link text is the date of the entry and
+the heading title.  A heading with no CUSTOM_ID gets one in the form that
+Denote uses for heading links, and the entry is saved then.  A buffer with
+unsaved changes is a `user-error'."
+  (my/denote-journal--require-saved (current-buffer))
+  (let* ((custom-id (denote-link-ol-get-id))
          (identifier (denote-retrieve-filename-identifier buffer-file-name))
          (link (org-link-make-string
                 (format "denote:%s::#%s" identifier custom-id)
                 (format "%s %s" (denote-id-to-date identifier) (denote-link-ol-get-heading)))))
-    (unless (= tick (buffer-chars-modified-tick))
+    ;; The buffer had no changes before, so a change is the new CUSTOM_ID.
+    (when (buffer-modified-p)
       (save-buffer))
     link))
 
 (defun my/denote-journal--entry-file (date)
   "Return the Journal entry file for DATE, a YYYY-MM-DD string.
-Ask which one when there are several.  Signal a `user-error' when there is none."
-  (let* ((directory (denote-journal-directory))
-         ;; shortcut: assumes the identifier starts the file name, as Denote does by default.
-         (files (directory-files directory nil
-                                 (format "\\`%sT[0-9]\\{6\\}.*\\.org\\'"
-                                         (replace-regexp-in-string "-" "" date)))))
-    (cond ((null files) (user-error "No Journal entry for %s" date))
-          ((cdr files) (expand-file-name (completing-read "Journal entry: " files nil t) directory))
-          (t (expand-file-name (car files) directory)))))
+Use the lookup of Denote Journal, and ask which one when there are several.
+Signal a `user-error' when there is none."
+  (let ((files (seq-filter (lambda (file)
+                             (and (string-suffix-p ".org" file)
+                                  (denote-journal-file-is-journal-p file)))
+                           (denote-journal--get-entry (denote-valid-date-p date)
+                                                      denote-journal-interval))))
+    (unless files
+      (user-error "No Journal entry for %s" date))
+    (denote-journal-select-file-prompt files)))
 
 (defun my/denote-journal--read-heading-link (file)
   "Read a heading of the Journal entry FILE with completion.  Return a link to it."
   (with-current-buffer (find-file-noselect file)
+    (my/denote-journal--require-saved (current-buffer))
     (save-excursion
       (save-restriction
         (widen)
@@ -135,27 +147,32 @@ Ask which one when there are several.  Signal a `user-error' when there is none.
           (setq candidates (nreverse candidates))
           (goto-char (cdr (assoc (completing-read "Journal heading: " candidates nil t)
                                  candidates)))
-          (my/denote-journal--heading-link))))))
+          (my/denote-journal--save-id-and-link))))))
 
 (defun my/denote-journal-link-heading (&optional date)
   "Insert a heading with a link to a Journal heading, after the current subtree.
-The new heading has the level of the current heading.  Read DATE
-\(YYYY-MM-DD, today by default), then choose one of the headings of the
-Journal entry for that day.  Do not make an entry that is missing."
+The new heading has the level of the current heading, and point goes to it.
+Read DATE \(YYYY-MM-DD, today by default), then choose one of the headings of
+the Journal entry for that day.  Do not make an entry that is missing.  A
+Journal entry with unsaved changes is a `user-error'."
   (interactive)
   (require 'denote-journal)
   (unless (derived-mode-p 'org-mode)
     (user-error "Not in an Org buffer"))
-  (when (org-before-first-heading-p)
-    (user-error "Point is not under a heading"))
-  (let* ((date (or date (org-read-date nil nil nil "Journal date: ")))
-         (link (my/denote-journal--read-heading-link (my/denote-journal--entry-file date))))
-    (org-back-to-heading t)
-    (let ((stars (make-string (org-current-level) ?*)))
-      (org-end-of-subtree t t)
-      (unless (bolp)
-        (insert "\n"))
-      (insert stars " " link "\n"))))
+  ;; A narrowed buffer can hide the heading or the end of its subtree.
+  (save-restriction
+    (widen)
+    (when (org-before-first-heading-p)
+      (user-error "Point is not under a heading"))
+    (let* ((date (or date (org-read-date nil nil nil "Journal date: ")))
+           (link (my/denote-journal--read-heading-link (my/denote-journal--entry-file date))))
+      (org-back-to-heading t)
+      (let ((stars (make-string (org-current-level) ?*)))
+        (org-end-of-subtree t t)
+        (unless (bolp)
+          (insert "\n"))
+        (insert stars " " link "\n")
+        (backward-char)))))
 
 (defun my/denote-journal--inbox-end ()
   "Return the end of the `* Inbox' subtree in the current buffer.
@@ -163,16 +180,16 @@ Signal a `user-error' when there is no such heading."
   (save-excursion
     (save-restriction
       (widen)
-      (goto-char (point-min))
-      (unless (re-search-forward "^\\* Inbox\\(?:[ \t]+:[^ \t]+:\\)?[ \t]*$" nil t)
-        (user-error "No `* Inbox' heading in %s" (buffer-name)))
+      (goto-char (or (org-find-exact-headline-in-buffer "Inbox" nil t)
+                     (user-error "No `* Inbox' heading in %s" (buffer-name))))
       (org-end-of-subtree t t)
       (point))))
 
 (defun my/denote-journal-heading-to-inbox ()
   "Add a link to the Journal heading at point to the end of the Notes Inbox.
-The link is a level-2 heading in `my/denote-journal-notes-inbox-file',
-which this command saves.  Point and window stay in the Journal entry."
+The link is a level-2 heading in the file of `my/append-review-file', which
+this command saves.  Point and window stay in the Journal entry.  A Journal
+entry or a Notes Inbox file with unsaved changes is a `user-error'."
   (interactive)
   (require 'denote-journal)
   (unless (and buffer-file-name (derived-mode-p 'org-mode)
@@ -180,18 +197,23 @@ which this command saves.  Point and window stay in the Journal entry."
     (user-error "Not in a Journal entry"))
   (when (org-before-first-heading-p)
     (user-error "Point is not under a Journal heading"))
-  (let* ((inbox (find-file-noselect (expand-file-name my/denote-journal-notes-inbox-file)))
-         (end (with-current-buffer inbox (my/denote-journal--inbox-end)))
-         (link (save-excursion (org-back-to-heading t) (my/denote-journal--heading-link))))
-    (with-current-buffer inbox
-      (save-excursion
-        (save-restriction
-          (widen)
-          (goto-char end)
-          (unless (bolp)
-            (insert "\n"))
-          (insert "** " link "\n")))
-      (save-buffer))))
+  (let ((inbox (find-file-noselect (my/append-review--path))))
+    (my/denote-journal--require-saved inbox)
+    ;; Check the heading now, so that a missing one changes no file.
+    (with-current-buffer inbox (my/denote-journal--inbox-end))
+    (let ((link (save-excursion
+                  (org-back-to-heading t)
+                  (my/denote-journal--save-id-and-link))))
+      (with-current-buffer inbox
+        (save-excursion
+          (save-restriction
+            (widen)
+            ;; Look for the end again: saving the Journal entry can run hooks.
+            (goto-char (my/denote-journal--inbox-end))
+            (unless (bolp)
+              (insert "\n"))
+            (insert "** " link "\n")))
+        (save-buffer)))))
 
 (defvar my/journelly-file
   "~/Library/Mobile Documents/iCloud~com~xenodium~Journelly/Documents/Journelly.org"
