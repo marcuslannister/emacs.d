@@ -23,14 +23,16 @@
   (while args
     (push (cons (pop args) (pop args)) init-local-denote-journal-tests--keys)))
 
-;; The Notes Inbox path comes from the append-review module.  Load it for real, and forget
-;; the keys that it binds: the key test below lists only the keys of the journal module.
+;; The Notes Inbox path comes from the append-review module, and the Denote folder from the
+;; denote module.  Load them for real, and forget the keys that they bind: the key test below
+;; lists only the keys of the journal module.
 (let ((use-package-always-defer t)
       (use-package-always-ensure nil)
       (use-package-ensure-function #'ignore))
-  (load (expand-file-name "../user-lisp/init-local-append-review.el"
-                          (file-name-directory (or load-file-name buffer-file-name)))
-        nil t))
+  (dolist (file '("init-local-append-review.el" "init-local-denote.el"))
+    (load (expand-file-name (concat "../user-lisp/" file)
+                            (file-name-directory (or load-file-name buffer-file-name)))
+          nil t)))
 (setq init-local-denote-journal-tests--keys nil)
 
 ;; Load with deferral and without package installs.
@@ -117,6 +119,19 @@ insert state was turned on."
     (cl-letf (((symbol-function 'org-capture) (lambda (&rest args) (setq called args))))
       (my/denote-journal-capture))
     (should (equal '(nil "j") called))))
+
+;;; The folder of the entries
+
+(defvar denote-directory)
+
+(ert-deftest init-local-denote-journal-folder-is-the-denote-directory ()
+  "A Denote link to a Journal heading finds its file when the entries are in `denote-directory'."
+  (unless (locate-library "denote-journal")
+    (error "denote-journal is not installed; run ./test-startup.sh first"))
+  (require 'denote-journal)
+  (should (equal (expand-file-name "~/org/journal/") denote-journal-directory))
+  (should (equal (file-name-as-directory denote-journal-directory)
+                 (file-name-as-directory denote-directory))))
 
 ;;; Heading links
 

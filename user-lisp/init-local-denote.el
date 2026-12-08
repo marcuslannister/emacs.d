@@ -1,9 +1,11 @@
 ;;; init-local-denote.el --- Denote notes -*- lexical-binding: t -*-
 ;;; Commentary:
-;; Denote keeps notes in plain files with the identifier in the file name.  The notes
-;; folder is ~/Obsidian/Note/.  Denote settings apply when Denote loads, and a machine
-;; without the folder is fine: Denote makes it on first use.  The journal is in
-;; init-local-denote-journal.el.
+;; Denote keeps notes in plain files with the identifier in the file name.  The folder
+;; is ~/org/journal/, the same folder as the journal (init-local-denote-journal.el), so
+;; that a Denote link to a Journal heading finds its file.  The old notes in the
+;; Obsidian vault are not in this folder: Denote commands do not see them, and their
+;; links do not open.  Denote settings apply when Denote loads, and a machine without
+;; the folder is fine: Denote makes it on first use.
 ;;; Code:
 
 (declare-function my/hel-leader-bind "init-local-hel")
@@ -14,7 +16,7 @@
   :hook ((text-mode . denote-fontify-links-mode-maybe)
          (dired-mode . denote-dired-mode))
   :custom
-  (denote-directory (expand-file-name "~/Obsidian/Note/"))
+  (denote-directory (expand-file-name "~/org/journal/"))
   (denote-save-buffers nil)
   (denote-known-keywords '("emacs" "git" "software" "network" "ai" "economics"))
   (denote-infer-keywords t)
