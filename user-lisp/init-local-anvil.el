@@ -19,6 +19,7 @@
 (defvar anvil-modules)
 (defvar anvil-optional-modules)
 (defvar anvil-server-install-directory)
+(defvar anvil-server--modern-result-extra)
 (defvar anvil--enabled)
 (declare-function anvil-enable "anvil")
 (declare-function anvil-server-start "anvil-server-commands")
@@ -63,10 +64,17 @@ On by default on the systems where Anvil runs."
   "Folder where `anvil-server-install' puts the stdio bridge script.
 It is the config root, where the MCP clients look for it.  .gitignore lists the file.")
 
+(defun my/anvil--discover-cache-metadata (discover id server-id)
+  "Call DISCOVER for ID and SERVER-ID with private, non-cacheable metadata."
+  (let ((anvil-server--modern-result-extra "\"ttlMs\":0,\"cacheScope\":\"private\""))
+    (funcall discover id server-id)))
+
 ;; Anvil's own default is `user-emacs-directory', but `my/anvil-start' binds that
 ;; to the state folder while Anvil loads, so the folder is set here.
 (with-eval-after-load 'anvil-server
-  (setq anvil-server-install-directory my/anvil-bridge-directory))
+  (setq anvil-server-install-directory my/anvil-bridge-directory)
+  ;; shortcut: Anvil v1.4.1 omits discovery cache fields, remove when the pin supplies them.
+  (advice-add 'anvil-server--handle-discover :around #'my/anvil--discover-cache-metadata))
 
 ;; `anvil-worker--generate-init-file' writes anvil-worker-init.el into
 ;; `user-emacs-directory' when a worker spawns, which is after `my/anvil-start' has

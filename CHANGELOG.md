@@ -84,6 +84,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
+- Anvil's MCP discovery reply includes the cache fields Codex 0.174.0 needs to connect to `anvil` and `emacs-eval`.
 - `C-c m` (`my/herdr-send-raw`) sends a reply line such as `• ! git status` as `! git status`, so Claude Code runs it as a bash command. It removed only the `❯` and `⏺` marks, not the `■` and `•` list bullets.
 - The `SPC g` Which-Key label is now "git / text / ghostel". Which-Key cuts labels at 27 characters, so "git / translate / proofread / ghostel" showed as "git / translate / proofre..".
 - Eshell no longer fails after each command when `~/.z` has a line without `|`. eshell-z reads that file after each command and could not parse such a line. When the read fails, the line is now removed from the file and the file is read again.

@@ -13,6 +13,7 @@
 (defvar anvil-modules)
 (defvar anvil-optional-modules)
 (defvar anvil-server-install-directory)
+(defvar anvil-server--modern-result-extra)
 (defvar anvil--enabled)
 
 (load-file (expand-file-name "../user-lisp/init-local-anvil.el"
@@ -48,6 +49,15 @@
 (ert-deftest init-local-anvil-bridge-goes-to-the-config-root ()
   "The MCP clients start anvil-stdio.sh in the config root."
   (should (equal (expand-file-name user-emacs-directory) my/anvil-bridge-directory)))
+
+(ert-deftest init-local-anvil-discover-sends-required-cache-metadata ()
+  (let ((anvil-server--modern-result-extra nil))
+    (should (equal '(1 "anvil" "\"ttlMs\":0,\"cacheScope\":\"private\"")
+                   (my/anvil--discover-cache-metadata
+                    (lambda (id server-id)
+                      (list id server-id anvil-server--modern-result-extra))
+                    1 "anvil")))
+    (should-not anvil-server--modern-result-extra)))
 
 (ert-deftest init-local-anvil-worker-init-file-goes-to-the-state-folder ()
   (should (equal my/anvil-state-directory
