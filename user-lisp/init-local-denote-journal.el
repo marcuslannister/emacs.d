@@ -2,9 +2,9 @@
 ;;; Commentary:
 ;; Denote Journal keeps one Org file for each day in ~/org/journal/, which is also one
 ;; of the folders in `denote-directory' (init-local-denote.el).  A note made with
-;; `denote' is Markdown; only the journal entries are Org, so that `org-capture' can add to them through
-;; denote-journal-capture.  The days follow the Emacs time zone, which
-;; init-local-time-zone.el sets to GMT+8.
+;; `denote' is Markdown; only the journal entries are Org, so that `org-capture' can
+;; add to them through denote-journal-capture.  The days follow the Emacs time zone,
+;; which init-local-time-zone.el sets to GMT+8.
 ;;; Code:
 
 (defvar denote-file-type)
