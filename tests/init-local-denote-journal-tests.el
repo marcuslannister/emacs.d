@@ -124,14 +124,13 @@ insert state was turned on."
 
 (defvar denote-directory)
 
-(ert-deftest init-local-denote-journal-folder-is-the-denote-directory ()
+(ert-deftest init-local-denote-journal-folder-is-in-the-denote-directory ()
   "A Denote link to a Journal heading finds its file when the entries are in `denote-directory'."
   (unless (locate-library "denote-journal")
     (error "denote-journal is not installed; run ./test-startup.sh first"))
   (require 'denote-journal)
   (should (equal (expand-file-name "~/org/journal/") denote-journal-directory))
-  (should (equal (file-name-as-directory denote-journal-directory)
-                 (file-name-as-directory denote-directory))))
+  (should (member denote-journal-directory denote-directory)))
 
 ;;; Heading links
 
