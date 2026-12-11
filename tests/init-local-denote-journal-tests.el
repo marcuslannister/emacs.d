@@ -101,8 +101,10 @@ insert state was turned on."
       (delete-file file))))
 
 (ert-deftest init-local-denote-journal-new-entry-is-org ()
-  (should (eq 'org (my/denote-journal--org-entry (lambda () denote-file-type))))
-  (should (eq 'markdown-yaml denote-file-type)))
+  ;; Also when notes of another file type are the default.
+  (let ((denote-file-type 'markdown-yaml))
+    (should (eq 'org (my/denote-journal--org-entry (lambda () denote-file-type))))
+    (should (eq 'markdown-yaml denote-file-type))))
 
 (ert-deftest init-local-denote-journal-journelly-opens-read-only ()
   (let ((file (make-temp-file "journelly" nil ".org" "* a\n")))
@@ -124,21 +126,23 @@ insert state was turned on."
 
 (defvar denote-directory)
 
-(ert-deftest init-local-denote-journal-folder-is-in-the-denote-directory ()
-  "A Denote link to a Journal heading finds its file when the entries are in `denote-directory'."
+(ert-deftest init-local-denote-journal-folder-is-below-the-denote-directory ()
+  "A Denote link to a Journal heading finds its file when the entries are below the root."
   (unless (locate-library "denote-journal")
     (error "denote-journal is not installed; run ./test-startup.sh first"))
   (require 'denote-journal)
-  (should (equal (expand-file-name "~/org/journal/") denote-journal-directory))
-  (should (member denote-journal-directory denote-directory)))
+  (should (equal (expand-file-name "~/org/note/journal/") denote-journal-directory))
+  (should (string-prefix-p denote-directory denote-journal-directory)))
 
 ;;; Heading links
 
 (let ((root (expand-file-name ".." (file-name-directory (or load-file-name buffer-file-name)))))
-  (dolist (dir (file-expand-wildcards (expand-file-name "elpa/denote-[0-9]*" root)))
-    (add-to-list 'load-path dir))
-  (dolist (dir (file-expand-wildcards (expand-file-name "elpa/denote-journal-[0-9]*" root)))
-    (add-to-list 'load-path dir)))
+  (dolist (pattern '("elpa/denote-[0-9]*"
+                     "elpa/denote-journal-[0-9]*"
+                     "elpa/denote-journal-capture-[0-9]*"
+                     "var/external-packages/journelly-denote"))
+    (dolist (dir (file-expand-wildcards (expand-file-name pattern root)))
+      (add-to-list 'load-path dir))))
 
 (defconst init-local-denote-journal-tests--entry
   (concat "* 09:00 morning\nbody\n** 09:30 sub\n"
@@ -149,8 +153,8 @@ insert state was turned on."
   "Run BODY with temp files for the Journal entry and the Notes Inbox.
 VARS is (DIR ENTRY INBOX): bind DIR to a temp Journal directory, ENTRY to the file of
 the Journal entry for 2026-12-07 in it, and INBOX to a Notes Inbox file with one item.
-`denote-journal-directory' points at DIR, and `org-directory' and `my/append-review-file'
-at the Notes Inbox."
+The Denote root is the parent of DIR.  `denote-journal-directory' points at DIR, and
+`org-directory' and `my/append-review-file' at the Notes Inbox."
   (declare (indent 1))
   (let ((root (make-symbol "root")))
     `(let* ((,root (make-temp-file "journal-links" t))
@@ -168,14 +172,19 @@ at the Notes Inbox."
        (write-region init-local-denote-journal-tests--entry nil ,(nth 1 vars) nil 'quiet)
        (write-region "* Inbox\n** old item\n* Projects\n" nil ,(nth 2 vars) nil 'quiet)
        (unwind-protect
-           (let ((denote-journal-directory ,(nth 0 vars)))
+           (let ((denote-directory ,root)
+                 (denote-journal-directory ,(nth 0 vars)))
              ,@body)
-         (dolist (buffer (buffer-list))
-           (when (and (buffer-file-name buffer)
-                      (file-in-directory-p (buffer-file-name buffer) ,root))
-             (with-current-buffer buffer (set-buffer-modified-p nil))
-             (kill-buffer buffer)))
-         (delete-directory ,root t)))))
+         (init-local-denote-journal-tests--delete ,root)))))
+
+(defun init-local-denote-journal-tests--delete (root)
+  "Kill the buffers that visit a file below ROOT, and delete ROOT."
+  (dolist (buffer (buffer-list))
+    (when (and (buffer-file-name buffer)
+               (file-in-directory-p (buffer-file-name buffer) root))
+      (with-current-buffer buffer (set-buffer-modified-p nil))
+      (kill-buffer buffer)))
+  (delete-directory root t))
 
 (defun init-local-denote-journal-tests--file-text (file)
   "Return the text of FILE as it is on disk."
@@ -322,6 +331,8 @@ text from the start of the line to point, and whether point is at the end of the
                  (init-local-denote-journal-tests--file-text inbox)))
         (should (equal (match-string 1 (init-local-denote-journal-tests--file-text inbox))
                        (org-entry-get nil "CUSTOM_ID")))
+        ;; The link resolves from the Denote root, one level above the journal.
+        (should (equal entry (denote-get-path-by-id "20261207T090000")))
         (should-not (buffer-modified-p (get-file-buffer inbox)))))))
 
 (ert-deftest init-local-denote-journal-heading-to-inbox-works-from-the-heading-body ()
@@ -520,6 +531,79 @@ text from the start of the line to point, and whether point is at the end of the
       (should-error (my/denote-journal-heading-to-inbox) :type 'user-error)
       (should-not (org-entry-get nil "CUSTOM_ID")))
     (should (equal "* Projects\n** Inbox\n" (init-local-denote-journal-tests--file-text inbox)))))
+
+;;; The commands, with the journal below the Denote root
+
+(defmacro init-local-denote-journal-tests--with-root (var &rest body)
+  "Run BODY with a temp Denote root, bound to VAR, and the journal in its journal/."
+  (declare (indent 1))
+  `(progn
+     (unless (locate-library "denote-journal")
+       (error "denote-journal is not installed; run ./test-startup.sh first"))
+     (require 'denote-journal)
+     (let* ((,var (file-name-as-directory (make-temp-file "denote-root" t)))
+            (denote-directory ,var)
+            (denote-journal-directory (expand-file-name "journal/" ,var))
+            (org-directory ,var)
+            (create-lockfiles nil)
+            (make-backup-files nil))
+       (unwind-protect
+           (save-window-excursion ,@body)
+         (init-local-denote-journal-tests--delete ,var)))))
+
+(ert-deftest init-local-denote-journal-commands-work-below-the-denote-root ()
+  (init-local-denote-journal-tests--with-root root
+    (require 'org-capture)
+    ;; C-c j n makes today's entry in journal/ and adds a heading.
+    (my/denote-journal-new-line)
+    (let ((entry buffer-file-name))
+      (should (equal denote-journal-directory (file-name-directory entry)))
+      (should (string-suffix-p "__journal.org" entry))
+      (insert "typed")
+      (save-buffer)
+      ;; C-c j o opens the same entry.
+      (denote-journal-new-or-existing-entry)
+      (should (equal entry buffer-file-name))
+      ;; C-c j c captures into it.
+      (my/denote-journal-capture)
+      (insert "captured")
+      (org-capture-finalize)
+      (should (string-match-p "typed\n+\\* [0-9:]+ captured"
+                              (init-local-denote-journal-tests--file-text entry)))
+      ;; C-c d n makes an Org note in the root.
+      (denote "topic" nil)
+      (save-buffer)
+      (let ((note buffer-file-name)
+            (id (denote-retrieve-filename-identifier entry))
+            (denote-rename-confirmations nil))
+        (should (equal root (file-name-directory note)))
+        (should (string-suffix-p "--topic.org" note))
+        ;; C-c j l links the note to the entry, and the link resolves.
+        (goto-char (point-max))
+        (denote-journal-link-or-create-entry)
+        (should (string-search (concat "[[denote:" id "]") (buffer-string)))
+        (should (equal entry (denote-get-path-by-id id)))
+        (save-buffer)
+        ;; C-c d r renames the note, and it stays in the root.
+        (denote-rename-file note "renamed" nil "" 'keep-current 'keep-current)
+        (should-not (file-exists-p note))
+        (should (= 1 (length (directory-files root nil "--renamed\\.org\\'"))))))
+    (should (= 1 (length (directory-files denote-journal-directory nil "\\.org\\'"))))))
+
+(ert-deftest init-local-denote-journal-journelly-sync-writes-below-the-denote-root ()
+  (init-local-denote-journal-tests--with-root root
+    (unless (locate-library "journelly-denote")
+      (error "journelly-denote is not installed; run ./test-startup.sh first"))
+    (require 'journelly-denote)
+    (let ((journelly-denote-source-file (expand-file-name "Journelly.org" root)))
+      (write-region (format-time-string "* [%Y-%m-%d %a %H:%M] @ -\nfrom the phone\n") nil
+                    journelly-denote-source-file nil 'quiet)
+      ;; C-c j s
+      (journelly-denote-sync)
+      (let ((entries (directory-files denote-journal-directory t "__journal\\.org\\'")))
+        (should (= 1 (length entries)))
+        (should (string-search "from the phone"
+                               (init-local-denote-journal-tests--file-text (car entries))))))))
 
 (provide 'init-local-denote-journal-tests)
 ;;; init-local-denote-journal-tests.el ends here

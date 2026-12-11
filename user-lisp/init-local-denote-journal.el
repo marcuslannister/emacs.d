@@ -1,10 +1,9 @@
-;;; init-local-denote-journal.el --- Denote Journal in ~/org/journal -*- lexical-binding: t -*-
+;;; init-local-denote-journal.el --- Denote Journal in ~/org/note/journal -*- lexical-binding: t -*-
 ;;; Commentary:
-;; Denote Journal keeps one Org file for each day in ~/org/journal/, which is also one
-;; of the folders in `denote-directory' (init-local-denote.el).  A note made with
-;; `denote' is Markdown; only the journal entries are Org, so that `org-capture' can
-;; add to them through denote-journal-capture.  The days follow the Emacs time zone,
-;; which init-local-time-zone.el sets to GMT+8.
+;; Denote Journal keeps one Org file for each day in ~/org/note/journal/, below the
+;; Denote root (init-local-denote.el).  `org-capture' adds to the entry of today through
+;; denote-journal-capture.  The days follow the Emacs time zone, which
+;; init-local-time-zone.el sets to GMT+8.
 ;;; Code:
 
 (defvar denote-file-type)
@@ -41,7 +40,7 @@
   :hook (calendar-mode . denote-journal-calendar-mode)
   :autoload denote-journal-path-to-new-or-existing-entry
   :custom
-  (denote-journal-directory (expand-file-name "~/org/journal/"))
+  (denote-journal-directory (expand-file-name "~/org/note/journal/"))
   (denote-journal-keyword "journal")
   ;; No title: the identifier already holds the date.
   (denote-journal-title-format "")
