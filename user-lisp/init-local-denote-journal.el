@@ -39,6 +39,9 @@
   :ensure t
   :hook (calendar-mode . denote-journal-calendar-mode)
   :autoload denote-journal-path-to-new-or-existing-entry
+  ;; Most days have an entry, so the default box draws a grid.  Color the day only.
+  :custom-face
+  (denote-journal-calendar ((t (:inherit link :underline nil :weight bold))))
   :custom
   (denote-journal-directory (expand-file-name "~/org/note/journal/"))
   (denote-journal-keyword "journal")
