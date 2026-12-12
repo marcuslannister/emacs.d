@@ -307,6 +307,14 @@
             (error "Dired cursor is not a block: %S" cursor-type))))
     (when (buffer-live-p buf) (kill-buffer buf))))
 
+;; The calendar moves with h j k l.
+(with-temp-buffer
+  (calendar-mode)
+  (let ((commands (mapcar (lambda (key) (key-binding (kbd key))) '("h" "j" "k" "l"))))
+    (unless (equal commands '(calendar-backward-day calendar-forward-week
+                              calendar-backward-week calendar-forward-day))
+      (error "Calendar h j k l do not move: %S" commands))))
+
 ;; The Hel state shows in the mode line of B.
 (with-temp-buffer
   (emacs-lisp-mode)

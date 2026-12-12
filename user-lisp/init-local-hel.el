@@ -365,6 +365,14 @@ manual selection is searched as-is instead of being replaced."
       "j" #'hel-next-line
       "k" #'hel-previous-line
       "l" #'hel-forward-char))
+  ;; The calendar moves by day (h, l) and by week (j, k).  Its own h, the holidays
+  ;; of the date, stays on M-x calendar-cursor-holidays.
+  (with-eval-after-load 'calendar
+    (hel-keymap-set calendar-mode-map :state 'emacs
+      "h" #'calendar-backward-day
+      "j" #'calendar-forward-week
+      "k" #'calendar-backward-week
+      "l" #'calendar-forward-day))
   ;; Dired starts in Emacs state, so its own m, u, d, C, and R keys work, and the
   ;; leader SPC still works.  Dired's own j opens "Goto file:" and k kills lines, so
   ;; h j k l move here instead.  In both states, / goes to a file in place of the
