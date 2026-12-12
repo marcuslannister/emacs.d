@@ -307,13 +307,14 @@
             (error "Dired cursor is not a block: %S" cursor-type))))
     (when (buffer-live-p buf) (kill-buffer buf))))
 
-;; The calendar moves with h j k l.
+;; The calendar moves with h j k l, and RET opens the journal entry, as F does.
 (with-temp-buffer
   (calendar-mode)
-  (let ((commands (mapcar (lambda (key) (key-binding (kbd key))) '("h" "j" "k" "l"))))
+  (let ((commands (mapcar (lambda (key) (key-binding (kbd key))) '("h" "j" "k" "l" "RET"))))
     (unless (equal commands '(calendar-backward-day calendar-forward-week
-                              calendar-backward-week calendar-forward-day))
-      (error "Calendar h j k l do not move: %S" commands))))
+                              calendar-backward-week calendar-forward-day
+                              denote-journal-calendar-find-file))
+      (error "Calendar keys h j k l RET are wrong: %S" commands))))
 
 ;; The Hel state shows in the mode line of B.
 (with-temp-buffer
