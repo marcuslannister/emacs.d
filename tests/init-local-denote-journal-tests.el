@@ -51,7 +51,8 @@
                    ("C-c j l" . denote-journal-link-or-create-entry)
                    ("C-c j c" . my/denote-journal-capture)
                    ("C-c j h" . my/denote-journal-link-heading)
-                   ("C-c j t" . my/denote-journal-heading-to-inbox))
+                   ("C-c j t" . my/denote-journal-heading-to-inbox)
+                   ("C-c j u" . my/journelly-convert-line-links))
                  (reverse init-local-denote-journal-tests--keys)))
   (should (commandp #'my/denote-journal-new-line))
   (should (commandp #'my/denote-journal-capture))
@@ -604,6 +605,24 @@ text from the start of the line to point, and whether point is at the end of the
         (should (= 1 (length entries)))
         (should (string-search "from the phone"
                                (init-local-denote-journal-tests--file-text (car entries))))))))
+
+(ert-deftest init-local-denote-journal-convert-line-links-adds-the-page-title ()
+  (unless (locate-library "journelly-denote")
+    (error "journelly-denote is not installed; run ./test-startup.sh first"))
+  (require 'journelly-denote)
+  (cl-letf (((symbol-function 'journelly-denote--fetch-web-link-title)
+             (lambda (url) (if (string-suffix-p "ok" url) '("Title") '(nil . "HTTP 404")))))
+    ;; Only the current line changes.
+    (with-temp-buffer
+      (insert "* 21:16 https://example.com/ok\nhttps://example.com/ok")
+      (goto-char (point-min))
+      (my/journelly-convert-line-links)
+      (should (equal "* 21:16 [[https://example.com/ok][Title]]\nhttps://example.com/ok"
+                     (buffer-string))))
+    (with-temp-buffer
+      (insert "* 21:16 https://example.com/bad")
+      (should-error (my/journelly-convert-line-links) :type 'user-error)
+      (should (equal "* 21:16 https://example.com/bad" (buffer-string))))))
 
 (provide 'init-local-denote-journal-tests)
 ;;; init-local-denote-journal-tests.el ends here

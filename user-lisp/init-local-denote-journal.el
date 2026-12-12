@@ -242,6 +242,20 @@ entry or a Notes Inbox file with unsaved changes is a `user-error'."
 (autoload 'journelly-denote-preview-all "journelly-denote" nil t)
 (autoload 'journelly-denote-preview-existing-links "journelly-denote" nil t)
 (autoload 'journelly-denote-convert-existing-links "journelly-denote" nil t)
+(declare-function journelly-denote--rewrite-web-links-in-line "journelly-denote")
+
+(defun my/journelly-convert-line-links ()
+  "Turn each bare URL on the current line into an Org link with the page title.
+Signal a `user-error', and change nothing, when no URL gets a title."
+  (interactive)
+  (require 'journelly-denote)
+  (let* ((old (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
+         ;; shortcut: a private function of the pinned package, re-check it when the tag moves.
+         (new (journelly-denote--rewrite-web-links-in-line old)))
+    (when (equal old new)
+      (user-error "No bare URL with a page title on this line"))
+    (delete-region (line-beginning-position) (line-end-position))
+    (insert new)))
 
 (my/hel-leader-bind
  "C-c j i" #'my/journelly-open
@@ -251,7 +265,8 @@ entry or a Notes Inbox file with unsaved changes is a `user-error'."
  "C-c j l" #'denote-journal-link-or-create-entry
  "C-c j c" #'my/denote-journal-capture
  "C-c j h" #'my/denote-journal-link-heading
- "C-c j t" #'my/denote-journal-heading-to-inbox)
+ "C-c j t" #'my/denote-journal-heading-to-inbox
+ "C-c j u" #'my/journelly-convert-line-links)
 
 (provide 'init-local-denote-journal)
 ;;; init-local-denote-journal.el ends here
