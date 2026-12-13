@@ -51,6 +51,26 @@
           (should (buffer-live-p edited)))
       (mapc #'kill-buffer (list rev file edited)))))
 
+(ert-deftest init-local-vc-ediff-wraps-lines-only-during-the-session ()
+  (require 'ediff)
+  (let ((plain (generate-new-buffer "plain"))
+        (wrapped (generate-new-buffer "wrapped"))
+        (ediff-window-setup-function #'ediff-setup-windows-plain))
+    (with-current-buffer plain (insert "one\n") (setq truncate-lines t))
+    (with-current-buffer wrapped (insert "two\n") (visual-line-mode 1))
+    (unwind-protect
+        (save-window-excursion
+          (ediff-buffers plain wrapped)
+          (dolist (buf (list plain wrapped))
+            (should (buffer-local-value 'visual-line-mode buf))
+            (should-not (buffer-local-value 'truncate-lines buf)))
+          (with-current-buffer (car (buffer-local-value 'ediff-this-buffer-ediff-sessions plain))
+            (ediff-really-quit nil))
+          (should-not (buffer-local-value 'visual-line-mode plain))
+          (should (buffer-local-value 'truncate-lines plain))
+          (should (buffer-local-value 'visual-line-mode wrapped)))
+      (mapc #'kill-buffer (list plain wrapped)))))
+
 (ert-deftest init-local-vc-dir-binds-m-equals-to-vc-ediff ()
   (require 'vc-dir)
   (should (eq 'vc-ediff (lookup-key vc-dir-mode-map (kbd "M-="))))
