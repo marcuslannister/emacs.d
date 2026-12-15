@@ -27,6 +27,10 @@
 (declare-function org-back-to-heading "org")
 (declare-function org-current-level "org")
 (declare-function org-end-of-subtree "org")
+(declare-function org-paste-subtree "org")
+(declare-function org-edit-headline "org")
+(declare-function org-get-heading "org")
+(declare-function org-in-commented-heading-p "org")
 (declare-function my/append-review--path "init-local-append-review")
 (declare-function org-link-make-string "ol")
 
@@ -182,6 +186,63 @@ Journal entry with unsaved changes is a `user-error'."
         (insert stars " " link "\n")
         (backward-char)))))
 
+(defun my/denote-journal-move-subtree ()
+  "Move the Org subtree at point to the end of today's journal entry.
+The subtree becomes a level-1 heading, and its children keep their relative
+levels.  The time now goes before its title, after COMMENT when the heading has
+it: `** Test' becomes `* 19:00 Test'.  Save the journal entry first, then cut
+the subtree and save its file.
+
+A read-only buffer, or a buffer with unsaved changes, is a `user-error'.  So
+is a source that changes during the move: the subtree stays there, and the
+journal entry already has the copy."
+  (interactive)
+  (unless (and buffer-file-name (derived-mode-p 'org-mode))
+    (user-error "Not in an Org file"))
+  (when buffer-read-only
+    (user-error "%s is read-only" (buffer-name)))
+  (my/denote-journal--require-saved (current-buffer))
+  (save-restriction
+    (widen)
+    (when (org-before-first-heading-p)
+      (user-error "Point is not under a heading"))
+    (org-back-to-heading t)
+    (let* ((start (point))
+           (end (save-excursion (org-end-of-subtree t t) (point)))
+           (text (buffer-substring-no-properties start end))
+           ;; Ask here: tag alignment in the journal can turn `COMMENT<TAB>:tag:' into COMMENT.
+           (comment (org-in-commented-heading-p t))
+           (tick (buffer-chars-modified-tick))
+           (journal (find-file-noselect (denote-journal-path-to-new-or-existing-entry))))
+      (when (eq journal (current-buffer))
+        (user-error "The subtree is already in today's journal entry"))
+      (my/denote-journal--require-saved journal)
+      (with-current-buffer journal
+        (save-excursion
+          (save-restriction
+            (widen)
+            (goto-char (point-max))
+            (unless (bolp)
+              (insert "\n"))
+            (let ((heading (point)))
+              (org-paste-subtree 1 text)
+              (goto-char heading))
+            (let ((title (org-get-heading t t t)))
+              ;; COMMENT must stay the first word, else Org exports the subtree.
+              (org-edit-headline
+               (concat (and comment "COMMENT ")
+                       (format-time-string "%H:%M ")
+                       (if comment
+                           (string-trim-left (string-remove-prefix "COMMENT" title))
+                         title))))))
+        (save-buffer))
+      ;; A hook can edit the source, and then START and END are wrong.
+      (unless (= tick (buffer-chars-modified-tick))
+        (user-error "%s changed during the move; the journal already has the copy"
+                    (buffer-name)))
+      (delete-region start end)
+      (save-buffer))))
+
 (defun my/denote-journal--inbox-end ()
   "Return the end of the `* Inbox' subtree in the current buffer.
 Signal a `user-error' when there is no such heading."
@@ -270,6 +331,7 @@ Signal a `user-error', and change nothing, when no URL gets a title."
  "C-c j c" #'my/denote-journal-capture
  "C-c j h" #'my/denote-journal-link-heading
  "C-c j t" #'my/denote-journal-heading-to-inbox
+ "C-c j m" #'my/denote-journal-move-subtree
  "C-c j u" #'my/journelly-convert-line-links)
 
 (provide 'init-local-denote-journal)

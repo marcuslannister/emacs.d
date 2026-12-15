@@ -52,6 +52,7 @@
                    ("C-c j c" . my/denote-journal-capture)
                    ("C-c j h" . my/denote-journal-link-heading)
                    ("C-c j t" . my/denote-journal-heading-to-inbox)
+                   ("C-c j m" . my/denote-journal-move-subtree)
                    ("C-c j u" . my/journelly-convert-line-links))
                  (reverse init-local-denote-journal-tests--keys)))
   (should (commandp #'my/denote-journal-new-line))
@@ -100,6 +101,99 @@ insert state was turned on."
                            (insert-file-contents file)
                            (buffer-string)))))
       (delete-file file))))
+
+(defmacro init-local-denote-journal-tests--with-move (journal source text &rest body)
+  "Run BODY in the buffer of a file that holds TEXT, with a temp entry for today.
+Bind JOURNAL to the file of the entry, which holds `* a', and SOURCE to the file with TEXT."
+  (declare (indent 3))
+  (let ((root (make-symbol "root")))
+    `(let* ((,root (make-temp-file "journal-move" t))
+            (,journal (expand-file-name "journal.org" ,root))
+            (,source (expand-file-name "note.org" ,root))
+            (create-lockfiles nil)
+            (make-backup-files nil)
+            (org-tags-column 0))
+       (write-region "* a\n" nil ,journal nil 'quiet)
+       (write-region ,text nil ,source nil 'quiet)
+       (unwind-protect
+           (cl-letf (((symbol-function 'denote-journal-path-to-new-or-existing-entry)
+                      (lambda () ,journal)))
+             (with-current-buffer (find-file-noselect ,source)
+               ,@body))
+         (init-local-denote-journal-tests--delete ,root)))))
+
+(defun init-local-denote-journal-tests--timeless-text (file)
+  "Return the text of FILE with each time as HH:MM, so that the minute can change."
+  (replace-regexp-in-string "[0-2][0-9]:[0-5][0-9]" "HH:MM"
+                            (init-local-denote-journal-tests--file-text file)))
+
+(ert-deftest init-local-denote-journal-move-subtree-moves-to-today ()
+  (init-local-denote-journal-tests--with-move journal source
+      "* Top\n** TODO [#A] Test :tag:\nbody\n*** child\n** Next\n*** Deep\n**** leaf\n"
+    (re-search-forward "^body")
+    (my/denote-journal-move-subtree)
+    (should-not (buffer-modified-p))
+    (goto-char (point-min))
+    (re-search-forward "Deep")
+    (my/denote-journal-move-subtree)
+    (should (equal "* Top\n** Next\n" (init-local-denote-journal-tests--file-text source)))
+    ;; From level 2 and level 3 to level 1.  TODO, priority, and tags stay.
+    (should (equal (concat "* a\n* TODO [#A] HH:MM Test :tag:\nbody\n** child\n"
+                           "* HH:MM Deep\n** leaf\n")
+                   (init-local-denote-journal-tests--timeless-text journal)))))
+
+(ert-deftest init-local-denote-journal-move-subtree-shifts-deep-children ()
+  (init-local-denote-journal-tests--with-move journal source
+      "** Test\n*** a\n**** b\n***** c\n"
+    (my/denote-journal-move-subtree)
+    (should (equal "" (init-local-denote-journal-tests--file-text source)))
+    (should (equal "* a\n* HH:MM Test\n** a\n*** b\n**** c\n"
+                   (init-local-denote-journal-tests--timeless-text journal)))))
+
+(ert-deftest init-local-denote-journal-move-subtree-keeps-comment ()
+  ;; A tab after COMMENT is no comment in Org, so these headings stay active.  The last heading
+  ;; has no title and no final newline.
+  (init-local-denote-journal-tests--with-move journal source
+      (concat "** COMMENT Private\n** TODO [#B] COMMENT Other :tag:\n"
+              "** COMMENT\tActive\n** COMMENT\t:tag:\n** COMMENT")
+    (dotimes (_ 5)
+      (goto-char (point-min))
+      (my/denote-journal-move-subtree))
+    (should (equal "" (init-local-denote-journal-tests--file-text source)))
+    (should (equal (concat "* a\n* COMMENT HH:MM Private\n"
+                           "* TODO [#B] COMMENT HH:MM Other :tag:\n"
+                           "* HH:MM COMMENT\tActive\n* HH:MM COMMENT :tag:\n* COMMENT HH:MM\n")
+                   (init-local-denote-journal-tests--timeless-text journal)))))
+
+(ert-deftest init-local-denote-journal-move-subtree-needs-a-saved-writable-source ()
+  (init-local-denote-journal-tests--with-move journal source "* Test\n"
+    (setq buffer-read-only t)
+    (should-error (my/denote-journal-move-subtree) :type 'user-error)
+    (setq buffer-read-only nil)
+    (goto-char (point-max))
+    (insert "draft\n")
+    (should-error (my/denote-journal-move-subtree) :type 'user-error)
+    (should (equal "* Test\ndraft\n" (buffer-string)))
+    (should (equal "* Test\n" (init-local-denote-journal-tests--file-text source)))
+    (should (equal "* a\n" (init-local-denote-journal-tests--file-text journal)))
+    (should-not (get-file-buffer journal))))
+
+(ert-deftest init-local-denote-journal-move-subtree-stops-when-the-source-changes ()
+  (init-local-denote-journal-tests--with-move journal source "* keep\n** move\n"
+    (let ((note (current-buffer)))
+      ;; A hook of the entry edits the source while the entry is saved.
+      (with-current-buffer (find-file-noselect journal)
+        (add-hook 'before-save-hook
+                  (lambda ()
+                    (with-current-buffer note
+                      (save-excursion (goto-char (point-min)) (insert "abc\n"))))
+                  nil t))
+      (re-search-forward "move")
+      (should-error (my/denote-journal-move-subtree) :type 'user-error)
+      (should (equal "abc\n* keep\n** move\n" (buffer-string)))
+      (should (equal "* keep\n** move\n" (init-local-denote-journal-tests--file-text source)))
+      (should (equal "* a\n* HH:MM move\n"
+                     (init-local-denote-journal-tests--timeless-text journal))))))
 
 (ert-deftest init-local-denote-journal-new-entry-is-org ()
   ;; Also when notes of another file type are the default.
