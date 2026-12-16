@@ -1,14 +1,20 @@
 ;;; init-local-completion-tests.el --- Completion icon advice tests -*- lexical-binding: t; -*-
 ;;; Commentary:
 ;; Run: emacs -Q --batch -l tests/init-local-completion-tests.el -f ert-run-tests-batch-and-exit
-;; marginalia and nerd-icons-completion are not loaded: the tests give the module
-;; `use-package' without installs, and call the advice function directly.
+;; The packages are not loaded: the tests give the module `use-package' without
+;; installs, and call its functions directly.
 ;;; Code:
 
 (require 'cl-lib)
 (require 'ert)
 (require 'use-package)
-(require 'icomplete)
+
+(defvar vertico-mode)
+(defvar init-local-completion-tests--keys nil "The (KEY . COMMAND) pairs that the module binds.")
+(defun my/hel-leader-bind (&rest args)
+  "Record the KEY COMMAND pairs in ARGS."
+  (while args
+    (push (cons (pop args) (pop args)) init-local-completion-tests--keys)))
 
 (let ((use-package-always-defer t)
       (use-package-always-ensure nil)
@@ -39,8 +45,38 @@
        #'ignore (lambda (metadata prop) (setq seen (list metadata prop))) 'm 'p))
     (should (equal '(m p) seen))))
 
-(ert-deftest init-local-completion-tab-inserts-the-fido-selection ()
-  (should (eq 'icomplete-force-complete (keymap-lookup icomplete-fido-mode-map "TAB"))))
+(ert-deftest init-local-completion-leader-uses-the-consult-commands ()
+  (should (equal '(("C-c ," . consult-buffer)
+                   ("C-c r" . consult-recent-file)
+                   ("C-c s c g" . consult-ripgrep)
+                   ("C-c s c f" . consult-fd)
+                   ("C-c s c h" . consult-org-heading)
+                   ("C-c s c d" . consult-dir))
+                 (reverse init-local-completion-tests--keys))))
+
+(ert-deftest init-local-completion-isearch-c-o-opens-consult-line ()
+  (require 'isearch)
+  (should (eq 'my/isearch-consult-line (keymap-lookup isearch-mode-map "C-o"))))
+
+(ert-deftest init-local-completion-isearch-hands-the-quoted-string-to-consult-line ()
+  (let (seen)
+    (cl-letf (((symbol-function 'isearch-done) #'ignore)
+              ((symbol-function 'consult-line) (lambda (text) (setq seen text))))
+      (let ((isearch-string "a.b") (isearch-regexp nil))
+        (my/isearch-consult-line))
+      (should (equal "a\\.b" seen))
+      (let ((isearch-string "a.b") (isearch-regexp t))
+        (my/isearch-consult-line))
+      (should (equal "a.b" seen)))))
+
+(ert-deftest init-local-completion-ripgrep-at-point-uses-the-symbol ()
+  (let (seen)
+    (cl-letf (((symbol-function 'consult-ripgrep) (lambda (dir text) (setq seen (list dir text)))))
+      (with-temp-buffer
+        (insert "foo-bar baz")
+        (goto-char 2)
+        (my/consult-ripgrep-at-point))
+      (should (equal '(nil "foo-bar") seen)))))
 
 (ert-deftest init-local-completion-files-sort-newest-first ()
   (let* ((dir (make-temp-file "fido-files-" t))
@@ -53,14 +89,17 @@
           (set-file-times older (seconds-to-time 1000000000))
           (set-file-times newer (seconds-to-time 1000000100))
           (with-temp-buffer
-            (let ((fido-mode t)
+            (let ((vertico-mode t)
                   (minibuffer-completing-file-name t)
                   (minibuffer-completion-table #'read-file-name-internal)
                   (completion-styles '(flex)))
               (insert (file-name-as-directory dir) ".el")
               (run-hooks 'minibuffer-setup-hook)
-              (should (equal (seq-take (completion-all-sorted-completions (point-min) (point)) 2)
-                             '("z-newer.el" "a-older.el"))))))
+              (let ((sort (completion-metadata-get
+                           (completion-metadata "" minibuffer-completion-table nil)
+                           'display-sort-function)))
+                (should (equal (funcall sort '("a-older.el" "z-newer.el"))
+                               '("z-newer.el" "a-older.el")))))))
       (delete-directory dir t))))
 
 (provide 'init-local-completion-tests)

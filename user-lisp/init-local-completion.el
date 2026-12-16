@@ -1,16 +1,99 @@
-;;; init-local-completion.el --- Annotations and icons for fido -*- lexical-binding: t -*-
+;;; init-local-completion.el --- Vertico, Consult and Embark in the minibuffer -*- lexical-binding: t -*-
 ;;; Commentary:
-;; The Base uses fido (icomplete) for the minibuffer.  Icomplete reads the
-;; `affixation-function' and `annotation-function' of a completion table, so fido
-;; can show file details and icons without another completion UI.
+;; The minibuffer stack of the earlier configuration.  The Base's fido and
+;; minibuffer-frame are off (init-editor.el, init-display.el).
 ;;
-;; - marginalia adds the details: permissions, size, and date of a file, the doc string
-;;   of a command, and so on.
-;; - nerd-icons-completion adds an icon in front of each candidate.
+;; - vertico shows the candidates in a vertical list, and vertico-posframe shows the
+;;   list in a child frame.
+;; - orderless matches the words of the input in any order.
+;; - consult gives search and switch commands with previews; consult-dir jumps to a
+;;   folder in a file prompt.
+;; - embark acts on a candidate (C-c C-c) or exports the list to a buffer (C-c C-o);
+;;   embark-consult joins it to consult.
+;; - marginalia adds the details of a candidate, nerd-icons-completion an icon.
 ;;
-;; Both start with the first key press (`nn-first-input-hook'), not at startup.
-;; Fido highlights only the text of the selected candidate, not the whole row.
+;; All of it starts with the first key press (`nn-first-input-hook'), not at startup.
 ;;; Code:
+
+(defvar vertico-map)
+(declare-function consult-ripgrep "consult")
+(declare-function consult-line "consult")
+(declare-function my/hel-leader-bind "init-local-hel")
+
+(use-package orderless
+  :ensure t)
+
+(use-package vertico
+  :ensure t
+  :hook (nn-first-input . vertico-mode)
+  :config
+  (when (require 'orderless nil t)
+    (setq completion-styles '(orderless basic)
+          completion-category-defaults nil))
+  (keymap-set vertico-map "C-c C-c" #'embark-act)
+  (keymap-set vertico-map "C-c C-o" #'embark-export)
+  (keymap-set vertico-map "C-x C-d" #'consult-dir)
+  (keymap-set vertico-map "C-x C-j" #'consult-dir-jump-file))
+
+(use-package vertico-posframe
+  :ensure t
+  :hook (vertico-mode . vertico-posframe-mode)
+  :custom
+  (vertico-posframe-parameters '((left-fringe . 8) (right-fringe . 8))))
+
+(defun my/consult-ripgrep-at-point (&optional dir)
+  "Run `consult-ripgrep' for the region, else for the symbol at point.
+A prefix argument DIR asks for the folder to search, as in `consult-ripgrep'."
+  (interactive "P")
+  (consult-ripgrep dir (if (use-region-p)
+                           (buffer-substring-no-properties (region-beginning) (region-end))
+                         (thing-at-point 'symbol t))))
+
+(defun my/isearch-consult-line ()
+  "Stop isearch and show its matches in `consult-line'."
+  (interactive)
+  (let ((text (if isearch-regexp isearch-string (regexp-quote isearch-string))))
+    (isearch-done nil t)
+    (consult-line text)))
+
+(use-package consult
+  :ensure t
+  :bind (([remap switch-to-buffer] . consult-buffer)
+         ([remap switch-to-buffer-other-window] . consult-buffer-other-window)
+         ([remap switch-to-buffer-other-frame] . consult-buffer-other-frame)
+         ([remap goto-line] . consult-goto-line)
+         ("M-?" . my/consult-ripgrep-at-point))
+  :config
+  ;; A preview of a search or a file opens a buffer for each candidate: M-P asks for it.
+  (consult-customize consult-ripgrep consult-git-grep consult-grep consult-bookmark
+                     consult-recent-file consult-xref my/consult-ripgrep-at-point
+                     :preview-key "M-P"))
+
+(my/hel-leader-bind
+ "C-c ," #'consult-buffer
+ "C-c r" #'consult-recent-file
+ "C-c s c g" #'consult-ripgrep
+ "C-c s c f" #'consult-fd
+ "C-c s c h" #'consult-org-heading
+ "C-c s c d" #'consult-dir)
+
+(with-eval-after-load 'isearch
+  (keymap-set isearch-mode-map "C-o" #'my/isearch-consult-line)
+  (keymap-set isearch-mode-map "C-c C-o" #'my/isearch-consult-line))
+
+(use-package consult-dir
+  :ensure t
+  :bind ("C-x C-d" . consult-dir))
+
+(use-package embark
+  :ensure t)
+
+(use-package embark-consult
+  :ensure t
+  :init
+  (with-eval-after-load 'embark
+    (with-eval-after-load 'consult
+      (require 'embark-consult nil t))))
 
 (use-package marginalia
   :ensure t
@@ -52,19 +135,13 @@ popup shows two icons.  Call ORIG with METADATA and PROP when no minibuffer is c
                             (lambda (a b) (and a (or (null b) (time-less-p b a))))))))))
 
 (defun my/completion-setup-file-sort ()
-  "Use modification time for file completion in Fido."
-  (when (and (bound-and-true-p fido-mode) minibuffer-completing-file-name)
+  "Use modification time for file completion in Vertico."
+  (when (and (bound-and-true-p vertico-mode) minibuffer-completing-file-name)
     (setq-local completion-category-overrides (copy-tree completion-category-overrides))
-    (setf (alist-get 'cycle-sort-function (alist-get 'file completion-category-overrides))
+    (setf (alist-get 'display-sort-function (alist-get 'file completion-category-overrides))
           #'my/completion-sort-files-by-mtime)))
 
-;; Fido does not bind TAB (its keys are C-M-i and C-j).  TAB then runs
-;; `minibuffer-complete', which opens a *Completions* buffer under the fido list.  Make
-;; TAB insert the selected candidate, as C-M-i does.  The map is active only while fido
-;; runs, so other completion UIs keep their TAB.
-(with-eval-after-load 'icomplete
-  (keymap-set icomplete-fido-mode-map "TAB" #'icomplete-force-complete)
-  (add-hook 'minibuffer-setup-hook #'my/completion-setup-file-sort))
+(add-hook 'minibuffer-setup-hook #'my/completion-setup-file-sort)
 
 (provide 'init-local-completion)
 ;;; init-local-completion.el ends here

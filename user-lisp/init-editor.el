@@ -377,8 +377,8 @@
   :ensure nil
   :bind ("C-x C-r" . my-recentf-open)
   :init
-  (fido-mode 1)
-  (fido-vertical-mode 1)
+  ;; emacs.d-nn: `fido-mode' and `fido-vertical-mode' are removed.  Vertico is the
+  ;; minibuffer UI (init-local-completion.el).
   (defun my-recentf-open ()
     (interactive)
     (let ((file (completing-read "Find recent file: " recentf-list nil t)))

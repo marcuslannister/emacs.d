@@ -5,7 +5,6 @@
 ;; Fonts stay with the Base's `nn-font-init'.
 ;;; Code:
 
-(defvar minibuffer-frame--frame)
 (declare-function modus-themes-get-color-value "modus-themes")
 (declare-function my/hel-leader-bind "init-local-hel")
 
@@ -43,40 +42,6 @@
 
 ;; F5 stays with the debugger of the Base (dape).  The theme toggle is on the leader.
 (my/hel-leader-bind "C-c T" #'modus-themes-toggle)
-
-;; The minibuffer frame of the Base takes its background from the `tooltip' face,
-;; which Modus draws in a dark beige.  Give it the editor background, as the
-;; completion popup of the earlier configuration had.  Real tooltips keep `tooltip'.
-(defun my/minibuffer-frame-sync-background (&rest _)
-  "Set the background of the minibuffer child frame to the default background.
-Do nothing when that frame does not exist."
-  (when (and (boundp 'minibuffer-frame--frame) (frame-live-p minibuffer-frame--frame))
-    (set-frame-parameter minibuffer-frame--frame 'background-color
-                         (face-background 'default (frame-parent minibuffer-frame--frame)))))
-
-;; The minibuffer frame is one line high, and the package grows it only for the
-;; candidate list of fido.  A prompt of several lines (the first-run question of
-;; Ghostel, `read-char-choice') then shows only its last line.  Fit the frame to
-;; the prompt when a minibuffer opens.  A long line wraps, so count the wrapped lines.
-;; Stop at half the height of the parent, so the frame stays inside it.
-(defun my/minibuffer-frame-fit-prompt (&rest _)
-  "Make the minibuffer child frame tall enough for the whole prompt.
-Do nothing when the frame does not exist or the prompt has one line.
-The height stops at half the height of the parent frame."
-  (when (and (boundp 'minibuffer-frame--frame) (frame-live-p minibuffer-frame--frame))
-    (let* ((width (max 1 (frame-width minibuffer-frame--frame)))
-           (lines (apply #'+ (mapcar (lambda (line) (max 1 (ceiling (string-width line) width)))
-                                     (split-string (or (minibuffer-prompt) "") "\n")))))
-      (when (> lines 1)
-        (let ((parent (frame-parent minibuffer-frame--frame)))
-          (set-frame-height minibuffer-frame--frame
-                            (if parent (min lines (max 1 (/ (frame-height parent) 2))) lines)))))))
-
-(with-eval-after-load 'minibuffer-frame
-  (advice-add 'minibuffer-frame--init :after #'my/minibuffer-frame-sync-background)
-  (advice-add 'minibuffer-frame--setup :after #'my/minibuffer-frame-fit-prompt))
-;; A theme change (the toggle) must update a frame that already exists.
-(add-hook 'enable-theme-functions #'my/minibuffer-frame-sync-background)
 
 ;; Org TODO words follow the palette.
 (with-eval-after-load 'org

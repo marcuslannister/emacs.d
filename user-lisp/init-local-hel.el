@@ -136,8 +136,9 @@
     "C-c q q" "Quit Emacs"            "C-c q r" "Restart Emacs"
     "C-c s" "search"                  "C-c s g" "rg"
     "C-c s g r" "Search with rg"       "C-c s c" "file / text / heading"
-    "C-c s c g" "Search current directory" "C-c s c f" "Project find file"
-    "C-c s c h" "Find heading"        "C-c s b" "Scratch buffer"
+    "C-c s c g" "Search with ripgrep" "C-c s c f" "Find file"
+    "C-c s c h" "Find heading"        "C-c s c d" "Jump to folder"
+    "C-c s b" "Scratch buffer"
     "C-c t" "tab"
     "C-c t n" "New tab"               "C-c t c" "Close tab"
     "C-c t g" "New tab with terminal"
@@ -246,7 +247,8 @@ at once."
  "C-c q q" #'save-buffers-kill-terminal
  "C-c q r" #'restart-emacs
 
- ;; Search.  Fido replaces the consult commands of the earlier configuration.
+ ;; Search.  init-local-completion.el puts consult commands on these keys; a
+ ;; terminal-only session keeps the built-in ones.
  "C-c s g r" #'rgrep
  "C-c s c g" #'my-rg-current-dir-all
  "C-c s c f" #'project-find-file

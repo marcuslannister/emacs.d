@@ -121,10 +121,11 @@
 (when (eq (key-binding (kbd "C-c m")) 'simple-mpv-audio-browse)
   (error "C-c m still runs the simple-mpv music browser"))
 
-;; TAB in fido inserts the selected candidate, and does not open *Completions*.
-(unless (eq (keymap-lookup icomplete-fido-mode-map "TAB") 'icomplete-force-complete)
-  (error "TAB in the fido map runs %S, not icomplete-force-complete"
-         (keymap-lookup icomplete-fido-mode-map "TAB")))
+;; Vertico is the minibuffer UI: fido stays off, and Vertico starts with the first key.
+(when (bound-and-true-p fido-mode)
+  (error "fido-mode is on; Vertico is the minibuffer UI"))
+(unless (memq 'vertico-mode nn-first-input-hook)
+  (error "Vertico does not start with the first key press"))
 
 ;; The saved undo history is restored in `find-file-hook', so the mode must be on before
 ;; any key press: a file opened first would otherwise lose its history.  C-r is the

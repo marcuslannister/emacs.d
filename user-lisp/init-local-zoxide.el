@@ -1,7 +1,7 @@
 ;;; init-local-zoxide.el --- Jump to a directory with zoxide -*- lexical-binding: t -*-
 ;;; Commentary:
 ;; zoxide keeps a ranked list of the directories you visit.  SPC z t runs
-;; `zoxide-travel': pick a directory in the minibuffer (fido) and open it.  The
+;; `zoxide-travel': pick a directory in the minibuffer and open it.  The
 ;; earlier configuration also had z f and z d; this module does not.
 ;;
 ;; The package and the key exist only when the zoxide program is on the PATH.  With no

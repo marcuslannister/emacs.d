@@ -64,8 +64,8 @@
      (value :style "cod" :icon "symbol_field" :face nerd-icons-lblue)
      (variable :style "cod" :icon "symbol_variable" :face nerd-icons-lblue))))
 
-(use-package minibuffer-frame
-  :hook window-setup)
+;; emacs.d-nn: the `minibuffer-frame' form is removed.  It resizes its frame only for
+;; Icomplete, so Vertico's list would not show; vertico-posframe takes its place.
 
 (use-package fringe
   :ensure nil

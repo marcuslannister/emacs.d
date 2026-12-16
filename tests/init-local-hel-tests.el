@@ -32,7 +32,7 @@
                   ("C-c g" . "git / text / ghostel")
                   ("C-c g p" . "Polish region below")
                   ("C-c g s" . "VC status")
-                  ("C-c s c g" . "Search current directory")))
+                  ("C-c s c g" . "Search with ripgrep")))
     (let ((entry (car (which-key--format-and-replace
                        (list (cons (car pair) "unlabelled-command"))))))
       (should (equal (caddr entry) (cdr pair))))))
