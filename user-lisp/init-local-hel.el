@@ -39,6 +39,9 @@
 (declare-function hel-emacs-state "hel-core")
 (declare-function hel-mode "hel")
 (declare-function hel-end-of-line "hel-commands")
+(declare-function hel-beginning-of-line-command "hel-commands")
+(declare-function hel-end-of-line-command "hel-commands")
+(declare-function hel-collapse-selection "hel-commands")
 (declare-function hel-extend-selection "hel-commands")
 (declare-function hel-mark-inner-word "hel-commands")
 (declare-function hel-normal-state-escape "hel-commands")
@@ -265,6 +268,27 @@ at once."
   (interactive "*")
   (delete-region (point) (hel-end-of-line)))
 
+(defun my/hel--move-without-selection (command)
+  "Run the Hel motion COMMAND, then drop its selection unless Hel is extending."
+  (call-interactively command)
+  (unless hel--extend-selection
+    (hel-collapse-selection)))
+
+(defun my/hel-beginning-of-line ()
+  "Move point to the beginning of the line, without a selection."
+  (interactive)
+  (my/hel--move-without-selection #'hel-beginning-of-line-command))
+
+(defun my/hel-end-of-line ()
+  "Move point to the end of the line, without a selection."
+  (interactive)
+  (my/hel--move-without-selection #'hel-end-of-line-command))
+
+;; The properties that `hel-define-command' sets; that macro needs Hel at load time.
+(dolist (command '(my/hel-beginning-of-line my/hel-end-of-line))
+  (put command 'multiple-cursors t)
+  (put command 'merge-selections t))
+
 (defun my/hel--all-fake-cursors-safe (orig &rest args)
   "Call ORIG with ARGS only when the buffer has a Hel cursors table.
 Hel's global `current-kill' advice lists fake cursors in every buffer,
@@ -394,6 +418,10 @@ manual selection is searched as-is instead of being replaced."
     "C" #'hel-cut
     "p" #'hel-paste-before
     "P" #'hel-paste-after
+    "g h" #'my/hel-beginning-of-line
+    "g H" #'hel-beginning-of-line-command
+    "g l" #'my/hel-end-of-line
+    "g L" #'hel-end-of-line-command
     "*" #'my/hel-search-word-at-point)
   ;; Keep lowercase g available for the Git group; use SPC G for C-M-.
   (setq hel-leader-ctrl-meta-prefix "G")

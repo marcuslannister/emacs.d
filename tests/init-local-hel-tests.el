@@ -104,6 +104,21 @@
         (my/hel-leader-bind "C-c z c" #'ignore))
       (should (equal '(:state (normal emacs) "C-c z c" ignore) (car calls))))))
 
+;;;; Line motions
+
+(ert-deftest init-local-hel-line-motions-select-only-when-extending ()
+  (dolist (case '((my/hel-beginning-of-line . hel-beginning-of-line-command)
+                  (my/hel-end-of-line . hel-end-of-line-command)))
+    (dolist (extend '(nil t))
+      (let ((hel--extend-selection extend)
+            calls)
+        (cl-letf (((symbol-function (cdr case))
+                   (lambda () (interactive) (push 'move calls)))
+                  ((symbol-function 'hel-collapse-selection)
+                   (lambda () (push 'collapse calls))))
+          (funcall (car case))
+          (should (equal (if extend '(move) '(collapse move)) calls)))))))
+
 ;;;; The mode line
 
 (ert-deftest init-local-hel-mode-line-state-names ()
