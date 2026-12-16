@@ -25,7 +25,8 @@
 
 (ert-deftest init-local-denote-binds-the-note-keys ()
   (should (equal '(("C-c d n" . denote)
-                   ("C-c d r" . denote-rename-file))
+                   ("C-c d r" . denote-rename-file)
+                   ("C-c d e" . denote-org-extract-org-subtree))
                  (reverse init-local-denote-tests--keys))))
 
 (let ((root (expand-file-name ".." (file-name-directory (or load-file-name buffer-file-name)))))
