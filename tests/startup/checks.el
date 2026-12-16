@@ -66,7 +66,7 @@
                              async-installer-git-list)
                      #'string<)
                '("anvil.el" "emacs-herdr" "hel" "hel-leader"
-                 "journelly-denote" "org-gtd.el" "rexel"))
+                 "journelly-denote" "org-gtd.el"))
   (error "The pin list is wrong: %S" async-installer-git-list))
 (dolist (pin async-installer-git-list)
   (unless (my/async-installer-pin-at-target-p pin)
