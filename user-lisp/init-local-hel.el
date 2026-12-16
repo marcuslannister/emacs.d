@@ -98,6 +98,8 @@
     "C-c g P" "Polish region in conflict"
     "C-c g h" "Ghostel terminal"
     "C-c g n" "New Ghostel buffer"    "C-c g o" "Ghostel project terminal"
+    "C-c g r" "Rex session"           "C-c g a" "Attach Rex session"
+    "C-c g R" "Rex project session"
     "C-c h" "Herdr"                   "C-c h e" "Open Herdr"
     "C-c p" "project"                 "C-c p p" "Project find file"
     "C-c j" "Denote journal"

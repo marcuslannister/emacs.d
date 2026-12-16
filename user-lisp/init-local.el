@@ -70,6 +70,8 @@
   (require 'init-local-telega)
   (require 'init-local-emacs-herdr)
   (my/herdr-setup)
+  (require 'init-local-rexel)
+  (my/rexel-setup)
   (require 'init-local-zoxide)
   (my/zoxide-setup)
 
