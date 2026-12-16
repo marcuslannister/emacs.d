@@ -5,6 +5,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 ## Unreleased
 
 ### Added
+- `denote-org` (GNU ELPA) adds Org dynamic blocks for Denote links, backlinks, and files, links to single Org headings (`denote-org-link-to-heading`), and backlinks for a heading. `SPC d e` (`C-c d e`) runs `denote-org-extract-org-subtree`: it moves the Org subtree at point into a new Denote note, with the heading as the title, and leaves no link in the source.
 - `SPC j m` (`C-c j m`) moves the Org subtree at point (for example from `~/org/notes.org`) to the end of today's Journal entry, as a level-1 heading with the time before its title: `** Test` becomes `* 19:00 Test`. Children keep their relative levels, and the TODO keyword, priority, tags, and COMMENT stay. It saves the Journal entry first, then cuts the subtree and saves its file. A read-only source, or a source or Journal entry with unsaved changes, gives an error and changes no file. When the source changes during the move, the subtree stays there, and the Journal entry already has the copy.
 - In `M-x calendar`, `h` and `l` move by one day, and `j` and `k` move by one week (`init-local-hel.el`). `h` no longer shows the holidays of the date; use `M-x calendar-cursor-holidays`.
 - `SPC j u` (`C-c j u`) turns each bare URL on the current line into an Org link with the page title, as a Journelly sync does. It needs the network. When no URL gets a title, it gives an error and changes nothing.

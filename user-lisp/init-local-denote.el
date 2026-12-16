@@ -36,9 +36,14 @@
   ;; Name Denote buffers by `denote-rename-buffer-format'.
   (denote-rename-buffer-mode 1))
 
+;; Org extras: dynamic blocks, links to headings, subtree to note.  Commands are autoloaded.
+(use-package denote-org
+  :ensure t)
+
 (my/hel-leader-bind
  "C-c d n" #'denote
- "C-c d r" #'denote-rename-file)
+ "C-c d r" #'denote-rename-file
+ "C-c d e" #'denote-org-extract-org-subtree)
 
 (provide 'init-local-denote)
 ;;; init-local-denote.el ends here
