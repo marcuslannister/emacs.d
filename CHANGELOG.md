@@ -58,6 +58,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - `./test-startup.sh` loads the config in batch Emacs and runs the checks in `tests/startup/checks.el`. CI runs it on macOS (GUI build) and Windows, and a second time on the installed state.
 
 ### Changed
+- Long lines wrap at word boundaries in Org and Markdown buffers (`visual-line-mode`, `init-local.el`), in GUI and terminal sessions. The Base truncates long lines in every other buffer.
 - Long lines wrap in Ediff buffers (`init-local-vc.el`). When you quit Ediff, a buffer that did not wrap before goes back to truncated lines.
 - Denote has one folder, `~/org/note/` (`init-local-denote.el`). A new note is an Org file, not Markdown, and the journal is the `journal/` folder below it, so links and searches cover both. Move an existing `~/org/journal/` to `~/org/note/journal/`, then restart Emacs. The notes in the Obsidian vault are outside this folder, so Denote does not find them.
 - Windows now uses Maple Mono NL NF CN first for default, Chinese, Greek, box, block, geometric, and Braille ranges, with OpenMono Nerd as the primary fallback (`nn-font-init` in `init.el`). Extra ranges now prepend each installed monospace font in priority order instead of overwriting the fallback list, and `braille` falls back to Segoe UI Symbol (or Apple Symbols) instead of Segoe UI, so missing Geometric Shapes (such as `U+25D0`) and Braille keep 1-column fallback glyphs.

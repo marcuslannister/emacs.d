@@ -14,6 +14,9 @@
 (require 'init-local-tui)
 ;; Every time that Emacs shows or writes must be GMT+8 from the start.
 (require 'init-local-time-zone)
+;; The Base truncates long lines everywhere; prose buffers wrap at word boundaries.
+(add-hook 'org-mode-hook #'visual-line-mode)
+(add-hook 'markdown-ts-mode-hook #'visual-line-mode)
 
 ;; A terminal-only session (`emacs -nw') gets Hel, the theme, and Markdown only: no
 ;; case guard, no server, no Anvil workers, and no async-installer.  See
