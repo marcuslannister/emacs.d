@@ -40,10 +40,20 @@
 (use-package denote-org
   :ensure t)
 
+;; Consult previews in the file prompts of Denote, and grep and find in the notes.
+;; denote-journal asks for an entry with its own prompt, which gets no preview.
+(use-package consult-denote
+  :ensure t
+  :init
+  (with-eval-after-load 'denote
+    (when (fboundp 'consult-denote-mode) (consult-denote-mode 1))))
+
 (my/hel-leader-bind
  "C-c d n" #'denote
  "C-c d r" #'denote-rename-file
- "C-c d e" #'denote-org-extract-org-subtree)
+ "C-c d e" #'denote-org-extract-org-subtree
+ "C-c d g" #'consult-denote-grep
+ "C-c d f" #'consult-denote-find)
 
 (provide 'init-local-denote)
 ;;; init-local-denote.el ends here

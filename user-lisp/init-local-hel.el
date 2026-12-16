@@ -90,6 +90,7 @@
     "C-c d r" "Rename Denote file"    "C-c d i" "Dired"
     "C-c d p" "Show current directory" "C-c d j" "Join lines, no space"
     "C-c d e" "Extract subtree to note"
+    "C-c d g" "Grep notes"            "C-c d f" "Find note"
     "C-c g" "git / text / ghostel"
     "C-c g s" "VC status"             "C-c g i" "VC next action"
     "C-c g d" "Git diff working tree" "C-c g u" "Git push"
