@@ -2,7 +2,7 @@
 ;;; Commentary:
 ;; The theme is `modus-operandi-tinted' with a few palette overrides.  The Base's
 ;; `elegant-world' theme stays in its file but no longer loads (see init.el).
-;; Fonts stay with the Base's `nn-font-init'.
+;; Fonts stay with the Base's `nn-font-init', except the one for math letters.
 ;;; Code:
 
 (declare-function modus-themes-get-color-value "modus-themes")
@@ -39,6 +39,18 @@
   (unless (display-graphic-p)
     (setq modus-operandi-tinted-palette-overrides '((fg-main "#080808"))))
   (load-theme 'modus-operandi-tinted :no-confirm))
+
+;; Some people write their names in math letters (U+1D400..U+1D7FF).  The Base sets no font that
+;; has them, so Emacs showed hex boxes.
+(defun my/math-font-setup ()
+  "Use a font of the system for math letters."
+  (when-let* ((spec (seq-find #'find-font
+                              (list (font-spec :family "STIX Two Math")
+                                    (font-spec :family "Segoe UI Symbol")))))
+    (set-fontset-font t '(#x1D400 . #x1D7FF) spec)))
+
+;; `nn-font-init' sets all of Unicode, for each new client frame in a daemon, so run after it.
+(advice-add 'nn-font-init :after #'my/math-font-setup)
 
 ;; F5 stays with the debugger of the Base (dape).  The theme toggle is on the leader.
 (my/hel-leader-bind "C-c T" #'modus-themes-toggle)

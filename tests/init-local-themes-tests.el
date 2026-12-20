@@ -44,5 +44,22 @@
       (should-not (plist-member face :foreground))
       (should (symbolp (plist-get face :inherit))))))
 
+(ert-deftest init-local-themes-math-font-runs-after-the-base-fonts ()
+  "The Base sets a font for all of Unicode, so the math font must come later."
+  ;; The module must add the advice itself, before the Base defines the function.
+  (should (advice-member-p #'my/math-font-setup 'nn-font-init))
+  (dolist (case '(("STIX Two Math" "Segoe UI Symbol") ("Segoe UI Symbol") ()))
+    (let (calls)
+      ;; `defalias' keeps the advice, as the `defun' in init.el does.
+      (defalias 'nn-font-init (lambda () (push 'base calls)))
+      (cl-letf (((symbol-function 'find-font)
+                 (lambda (spec &rest _) (member (symbol-name (font-get spec :family)) case)))
+                ((symbol-function 'set-fontset-font)
+                 (lambda (_ range spec &rest _)
+                   (push (list range (symbol-name (font-get spec :family))) calls))))
+        (nn-font-init))
+      (should (equal (cons 'base (and case `(((#x1D400 . #x1D7FF) ,(car case)))))
+                     (reverse calls))))))
+
 (provide 'init-local-themes-tests)
 ;;; init-local-themes-tests.el ends here

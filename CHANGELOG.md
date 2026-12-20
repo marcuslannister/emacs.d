@@ -93,6 +93,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
+- Math letters (`U+1D400` to `U+1D7FF`), which some people use in their names on X, show as letters and not as hex boxes (`init-local-themes.el`). The font is STIX Two Math on macOS and Segoe UI Symbol on Windows.
 - Anvil's MCP discovery reply includes the cache fields Codex 0.174.0 needs to connect to `anvil` and `emacs-eval`.
 - `C-c m` (`my/herdr-send-raw`) sends a reply line such as `• ! git status` as `! git status`, so Claude Code runs it as a bash command. It removed only the `❯` and `⏺` marks, not the `■` and `•` list bullets.
 - The `SPC g` Which-Key label is now "git / text / ghostel". Which-Key cuts labels at 27 characters, so "git / translate / proofread / ghostel" showed as "git / translate / proofre..".
