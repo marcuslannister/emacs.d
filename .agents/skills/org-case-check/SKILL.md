@@ -27,14 +27,23 @@ Done when the command exits. No output means every file is clean.
 
 ### 2. Scan the live buffers
 
-Damage is in a buffer before it is on disk. Run from the repository root:
+Damage is in a buffer before it is on disk. Evaluate this form with
+`mcp__anvil__emacs-eval-async`, with the absolute path of the repository root for `<root>`:
+
+```elisp
+(progn (load "<root>/.agents/skills/org-case-check/scan.el") (org-case-check-buffers))
+```
+
+Then poll `mcp__anvil__emacs-eval-result` with the job ID until the status is `done` or `error`.
+
+If the Anvil tools are not available, run this from the repository root:
 
 ```sh
 emacsclient --eval "(progn (load \"$PWD/.agents/skills/org-case-check/scan.el\") (org-case-check-buffers))"
 ```
 
-Done when the command returns. `""` means every buffer is clean. If there is no Emacs server,
-tell the user that the buffers are not checked.
+Done when you have the result. `""` means every buffer is clean. If neither way reaches Emacs, or
+the job ends with `error`, tell the user that the buffers are not checked.
 
 ### 3. Report
 
