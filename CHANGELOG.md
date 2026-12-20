@@ -56,9 +56,10 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The pinned Git packages install through `async-installer`.
 - JIT native compilation is on, except on Windows. There a helper turns it off and loads no `.eln` file, because Defender scans each `.eln` file as a DLL and makes loading much slower (ADR 0001).
 - The case guard, the PATH import for macOS, and `ws-butler`; `init.el` loads the Local layer with one `(require 'init-local)` line.
-- `./test-startup.sh` loads the config in batch Emacs and runs the checks in `tests/startup/checks.el`. CI runs it on macOS (GUI build) and Windows, and a second time on the installed state.
+- `./test-startup.sh` loads the config in batch Emacs and runs the checks in `tests/startup/checks.el`. The CI workflow runs it on macOS (GUI build) and Windows, and a second time on the installed state, but GitHub Actions is off for this repository.
 
 ### Changed
+- `AGENTS.md` says that CI is off, so local test runs are the only check, and Windows is not tested.
 - In Hel Normal state, `gh` and `gl` move to the beginning and the end of the line without a selection (`init-local-hel.el`). `gH` and `gL` move there and select the text, as `gh` and `gl` did before. After `v`, `gh` and `gl` still extend the selection.
 - Long lines wrap at word boundaries in Org and Markdown buffers (`visual-line-mode`, `init-local.el`), in GUI and terminal sessions. The Base truncates long lines in every other buffer.
 - Long lines wrap in Ediff buffers (`init-local-vc.el`). When you quit Ediff, a buffer that did not wrap before goes back to truncated lines.
