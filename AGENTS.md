@@ -56,4 +56,4 @@ This repository is a fork of `zHaOdANiuu/.emacs.d` (the Base). The user's own mo
 ## Agent skills
 - Issue tracker: Kanzo project `emacs`. Do not use GitHub issues.
 - Triage labels: none.
-- Domain docs: one context. `CONTEXT.md` and `docs/adr/` at the repository root.
+- Domain docs: one context. `CONTEXT.md` (the glossary: use it where a skill names `GLOSSARY.md`) and `docs/adr/` at the repository root.
