@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-This repository is a fork of `zHaOdANiuu/.emacs.d` (the Base). The user's own modules are the Local layer. Read `CONTEXT.md` for these terms and `docs/adr/0001-fork-b-as-base.md` for the reasons.
+This repository is a fork of `zHaOdANiuu/.emacs.d` (the Base). The user's own modules are the Local layer. Read `GLOSSARY.md` for these terms and `docs/adr/0001-fork-b-as-base.md` for the reasons.
 
 ## Project Structure
 - `early-init.el`, `init.el`, `nn.el`, `user-lisp/init-*.el`, `user-lisp/local/`, `snippets/`: Base files.
@@ -56,4 +56,4 @@ This repository is a fork of `zHaOdANiuu/.emacs.d` (the Base). The user's own mo
 ## Agent skills
 - Issue tracker: Kanzo project `emacs`. Do not use GitHub issues.
 - Triage labels: none.
-- Domain docs: one context. `CONTEXT.md` (the glossary: use it where a skill names `GLOSSARY.md`) and `docs/adr/` at the repository root.
+- Domain docs: one context. `GLOSSARY.md` and `docs/adr/` at the repository root.
