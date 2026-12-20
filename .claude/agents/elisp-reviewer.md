@@ -21,15 +21,17 @@ does not show it.
 
 1. **Base files** (`early-init.el`, `init.el`, `nn.el`, `user-lisp/init-*.el` other than
    `init-local*`): each hunk is a removal or a value change, and each hunk has a `;; emacs.d-nn:`
-   marker. The only additions are the two exceptions in `AGENTS.md`. New behavior belongs in a Local
-   module.
+   marker. The only additions are the exceptions that `AGENTS.md` lists. New behavior belongs in a
+   Local module.
 2. **Local layer**: new Lisp lives in `user-lisp/init-local*.el`. Every new function, variable,
    and constant has the `my/` prefix.
 3. **Earlier-configuration code**: the fork is GPL-3.0 and must not copy the Purcell-derived files.
    `sanityinc/`, `require-package`, `maybe-require-package`, and `*is-a-mac*` are signs of a copy.
 4. **Loading**: `use-package` forms only. The Base sets `use-package-always-defer t`, so a form that
-   must run at startup needs `:demand t`. An eager `require` is allowed only in
-   `user-lisp/init-local.el`, for a module that must be ready before the first command.
+   must run at startup needs `:demand t`. `user-lisp/init-local.el` loads the Local modules with
+   `require`, except a file that another file loads or autoloads. Inside a module, a top-level
+   `require` of a package is a finding, unless the package must be ready before the first command.
+   A small built-in library (`seq`, `cl-lib`) is fine.
 5. **Machine-local needs**: a module that needs a tool, file, or folder from this machine skips
    itself and calls `display-warning`. It never stops startup. macOS-only code checks
    `(eq system-type 'darwin)`. Every module starts on Windows with no error.
