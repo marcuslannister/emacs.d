@@ -11,8 +11,14 @@
 (defvar nn-mode-line--git)
 (defvar nn-mode-line--vc-cache-table)
 
-;; Define a stub Base function before loading the module so the test calls the
-;; advised `nn-mode-line--vc--refresh' symbol end-to-end.
+;; Define stub Base functions before loading the module so standalone `emacs -Q'
+;; runs call the advised `nn-mode-line--vc--refresh' symbol end-to-end and do
+;; not signal `void-function' when any of the hooked major modes activate.
+(unless (fboundp 'nn-mode-line-set)
+  (defun nn-mode-line-set ()
+    "No-op stub for standalone `emacs -Q' runs."
+    nil))
+
 (defun nn-mode-line--vc--refresh ()
   "Stub that fails if the Local override advice is not active."
   (error "Unadvised nn-mode-line--vc--refresh was called"))
@@ -42,6 +48,7 @@
     (should (and (boundp hook) (memq #'nn-mode-line-set (symbol-value hook))))))
 
 (ert-deftest init-local-mode-line-reads-normal-checkout-and-linked-worktree ()
+  (skip-unless (executable-find "git"))
   (let* ((tmp (make-temp-file "mode-line-git-" t))
          (main-dir (expand-file-name "main" tmp))
          (main-sub (expand-file-name "sub" main-dir))
@@ -74,14 +81,18 @@
                           wt-sub (expand-file-name "b.txt" wt-sub))
                          "G:feat/wt-branch"))
 
-          ;; Cache holds each checkout's branch separately.
-          (should (equal (gethash (file-name-as-directory main-dir) nn-mode-line--vc-cache-table)
+          ;; Cache holds each checkout's branch separately (`locate-dominating-file'
+          ;; abbreviates paths under HOME, such as TEMP on Windows).
+          (should (equal (gethash (abbreviate-file-name (file-name-as-directory main-dir))
+                                  nn-mode-line--vc-cache-table)
                          "main"))
-          (should (equal (gethash (file-name-as-directory wt-dir) nn-mode-line--vc-cache-table)
+          (should (equal (gethash (abbreviate-file-name (file-name-as-directory wt-dir))
+                                  nn-mode-line--vc-cache-table)
                          "feat/wt-branch")))
       (delete-directory tmp t))))
 
 (ert-deftest init-local-mode-line-handles-relative-gitdir-and-detached-head ()
+  (skip-unless (executable-find "git"))
   (let* ((tmp (make-temp-file "mode-line-rel-" t))
          (main-dir (expand-file-name "main" tmp))
          (detached-dir (expand-file-name "detached" tmp))
