@@ -6,6 +6,7 @@
 
 (require 'cl-lib)
 (require 'ert)
+(load (expand-file-name "support/windows-ert.el" (file-name-directory load-file-name)) nil t)
 
 (defvar init-local-emacs-herdr-tests--keys nil "The (KEY . COMMAND) pairs that the module binds.")
 

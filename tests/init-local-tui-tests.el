@@ -4,6 +4,7 @@
 ;;; Code:
 
 (require 'ert)
+(load (expand-file-name "support/windows-ert.el" (file-name-directory load-file-name)) nil t)
 (require 'cl-lib)
 
 (load-file (expand-file-name "../user-lisp/init-local-tui.el"

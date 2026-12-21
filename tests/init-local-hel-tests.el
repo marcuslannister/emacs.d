@@ -6,6 +6,7 @@
 ;;; Code:
 
 (require 'ert)
+(load (expand-file-name "support/windows-ert.el" (file-name-directory load-file-name)) nil t)
 (require 'cl-lib)
 (require 'use-package)
 ;; `display-warning' starts as an autoload; load it before a test stubs it.

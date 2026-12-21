@@ -5,6 +5,7 @@
 
 (require 'cl-lib)
 (require 'ert)
+(load (expand-file-name "support/windows-ert.el" (file-name-directory load-file-name)) nil t)
 (require 'use-package)
 
 ;; Load the module with deferral, so the `use-package' form does not load Dired.
