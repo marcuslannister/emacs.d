@@ -17,6 +17,7 @@
 (defvar my/tabs-select-keys)
 (defvar ghostel-keymap-exceptions)
 (defvar nn-leisure-menu-items)
+(defvar nn-mode-line--vc-cache)
 (defvar nn-first-file-hook)
 (defvar auto-save-timer)
 (defvar hel-state)
@@ -329,6 +330,18 @@
   (emacs-lisp-mode)
   (unless (member '(:eval (my/hel-mode-line-state)) mode-line-format)
     (error "The Hel state is not in the mode line")))
+
+;; The mode line uses the Local branch lookup (for linked worktrees too) and
+;; stays hooked to the four Base major modes.
+(unless (advice-member-p 'my/mode-line-vc-refresh 'nn-mode-line--vc--refresh)
+  (error "The Local mode-line branch lookup is not active"))
+(dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook dired-mode-hook))
+  (unless (and (boundp hook) (memq 'nn-mode-line-set (symbol-value hook)))
+    (error "nn-mode-line-set is not on %S" hook)))
+(with-temp-buffer
+  (emacs-lisp-mode)
+  (unless (stringp nn-mode-line--vc-cache)
+    (error "The mode line did not set nn-mode-line--vc-cache: %S" nn-mode-line--vc-cache)))
 
 ;; Plain `special-mode' starts in Hel Normal state so `v', arrow keys, `y', and
 ;; `q' work immediately, while derived modes still start in Emacs state and can
