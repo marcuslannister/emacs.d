@@ -19,13 +19,11 @@ ${EMACS:=emacs} --batch --init-directory . \
                         (setq debug-on-error t
                               url-show-status nil)
                         (unwind-protect
-                            ;; Start outside the checkout, as a normal session can.
-                            ;; The Base mode line expects .git/HEAD, absent in a worktree.
-                            (let ((default-directory temporary-file-directory))
-                              (load-file (expand-file-name "early-init.el" user-emacs-directory))
+                            (progn
+                              (load-file "early-init.el")
                               (package-activate-all)
                               (prepare-user-lisp (not user-lisp-auto-scrape))
-                              (load-file (expand-file-name "init.el" user-emacs-directory))
+                              (load-file "init.el")
                               ;; early-init.el sets inhibit-message, and only
                               ;; window-setup-hook clears it. Batch Emacs never
                               ;; runs that hook on its own.
@@ -43,8 +41,7 @@ ${EMACS:=emacs} --batch --init-directory . \
                               ;; here, in the started config. They live in a Lisp
                               ;; file because this string is single-quoted: an
                               ;; apostrophe in a comment here would end it.
-                              (load-file (expand-file-name "tests/startup/checks.el"
-                                                           user-emacs-directory)))
+                              (load-file "tests/startup/checks.el"))
                           ;; The exit hooks save recentf and savehist into var/.
                           ;; This folder can also be the folder of a running
                           ;; trial Emacs, and a test run must not overwrite its
