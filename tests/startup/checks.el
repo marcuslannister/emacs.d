@@ -44,6 +44,12 @@
 (unless (eq use-package-ensure-function 'use-package-ensure-elpa)
   (error "use-package checks no install outside a terminal-only session"))
 
+;; The Base's Flyspell hooks need Aspell. Keep them when the program is on PATH.
+(let ((aspell (and (executable-find "aspell") t)))
+  (dolist (hook '(org-mode-hook markdown-ts-mode-hook git-commit-setup-hook))
+    (unless (eq (and (memq 'flyspell-mode (symbol-value hook)) t) aspell)
+      (error "The Flyspell entry in %S does not match Aspell availability" hook))))
+
 ;; Trailing whitespace is trimmed per mode, never on every save: that rewrites
 ;; files we only open.
 (when (memq 'delete-trailing-whitespace (default-value 'before-save-hook))
