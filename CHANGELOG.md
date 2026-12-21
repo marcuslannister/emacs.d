@@ -95,7 +95,9 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
-- Telega installs on first use on macOS only. Without Aspell, automatic Flyspell stays off and startup warns. The startup test works in Git worktrees, and Eshell can list the current directory with eza on a pipe.
+- Eshell lists the current directory with eza on a pipe, even when `--icons` takes an optional value.
+- Without Aspell, automatic Flyspell stays off and startup warns.
+- Telega installs on first use on macOS only.
 - Math letters (`U+1D400` to `U+1D7FF`), which some people use in their names on X, show as letters and not as hex boxes (`init-local-themes.el`). The font is STIX Two Math on macOS and Segoe UI Symbol on Windows.
 - Anvil's MCP discovery reply includes the cache fields Codex 0.174.0 needs to connect to `anvil` and `emacs-eval`.
 - `C-c m` (`my/herdr-send-raw`) sends a reply line such as `• ! git status` as `! git status`, so Claude Code runs it as a bash command. It removed only the `❯` and `⏺` marks, not the `■` and `•` list bullets.
