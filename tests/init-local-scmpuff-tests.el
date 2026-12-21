@@ -152,6 +152,8 @@ Return the text of the buffer from the command on."
       (buffer-substring-no-properties start (point-max)))))
 
 (ert-deftest init-local-scmpuff-numbers-work-in-eshell ()
+  (when (eq system-type 'windows-nt)
+    (ert-skip "Windows Emacs has no pseudo-terminal for the colored scmpuff status"))
   (skip-unless (and (executable-find "scmpuff") (executable-find "git")))
   (let* ((repo (file-name-as-directory (make-temp-file "scmpuff-test" t)))
          (default-directory repo)
