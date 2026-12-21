@@ -5,6 +5,7 @@
 ;;; Code:
 
 (require 'ert)
+(load (expand-file-name "support/windows-ert.el" (file-name-directory load-file-name)) nil t)
 (require 'cl-lib)
 (defvar native-comp-jit-compilation)  ; Keep the `let' below dynamic on any build.
 ;; `display-warning' and `package-vc-install' start as autoloads.  The first

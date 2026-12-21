@@ -95,6 +95,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - The fork is set up: the personal identity is out of the Base, and a startup test, CI, and docs are added.
 
 ### Fixed
+- Windows batch tests use byte code and native paths, and startup checks accept an unset Telega hook outside macOS. The scmpuff color test skips on Windows because Emacs has no pseudo-terminal there. Emacs keeps GMT+8 without changing the time zone of Windows subprocesses.
 - Eshell lists the current directory with eza on a pipe, even when `--icons` takes an optional value.
 - Without Aspell, automatic Flyspell stays off and startup warns.
 - Telega installs on first use on macOS only.

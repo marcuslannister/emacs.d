@@ -9,7 +9,11 @@
 (defconst my/time-zone 28800
   "Time zone of this Emacs, in seconds east of UTC (GMT+8).")
 
-(set-time-zone-rule my/time-zone)
+(let ((tz (getenv "TZ")))
+  (set-time-zone-rule my/time-zone)
+  ;; On Windows, restore the inherited TZ without resetting the Emacs clock.
+  (unless (equal tz (getenv "TZ"))
+    (setq process-environment (setenv-internal process-environment "TZ" tz t))))
 
 (provide 'init-local-time-zone)
 ;;; init-local-time-zone.el ends here

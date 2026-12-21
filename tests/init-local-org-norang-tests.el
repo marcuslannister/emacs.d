@@ -5,6 +5,7 @@
 
 (require 'cl-lib)
 (require 'ert)
+(load (expand-file-name "support/windows-ert.el" (file-name-directory load-file-name)) nil t)
 (require 'org)
 (require 'use-package)
 

@@ -6,6 +6,7 @@
 
 (require 'cl-lib)
 (require 'ert)
+(load (expand-file-name "support/windows-ert.el" (file-name-directory load-file-name)) nil t)
 (require 'use-package)
 (require 'eshell)
 ;; A test binds the variables of these before it starts Eshell: they must be special.
@@ -56,14 +57,16 @@
     seen))
 
 (ert-deftest init-local-eshell-script-prefers-the-os-file-then-the-plain-file ()
-  (let ((user-emacs-directory "/x/")
-        (system-type 'darwin))
+  (let* ((user-emacs-directory init-local-eshell-tests--dir)
+         (plain (concat user-emacs-directory "eshell/profile"))
+         (mac (concat plain "-mac"))
+         (system-type 'darwin))
     (cl-letf (((symbol-function 'file-readable-p)
-               (lambda (file) (member file '("/x/eshell/profile-mac" "/x/eshell/profile")))))
-      (should (equal "/x/eshell/profile-mac" (my/eshell--script "profile"))))
+               (lambda (file) (member file (list mac plain)))))
+      (should (equal mac (my/eshell--script "profile"))))
     (cl-letf (((symbol-function 'file-readable-p)
-               (lambda (file) (equal file "/x/eshell/profile"))))
-      (should (equal "/x/eshell/profile" (my/eshell--script "profile"))))
+               (lambda (file) (equal file plain))))
+      (should (equal plain (my/eshell--script "profile"))))
     (cl-letf (((symbol-function 'file-readable-p) #'ignore))
       (should-not (my/eshell--script "profile")))))
 
@@ -73,9 +76,10 @@
                                                init-local-eshell-tests--dir)))))
 
 (ert-deftest init-local-eshell-history-makes-the-cd-directory-absolute ()
-  (let ((default-directory "/a/b/"))
-    (should (equal "cd /a/b/c" (init-local-eshell-tests--history "cd c")))
-    (should (equal "cd /a/b/c" (init-local-eshell-tests--history "cd /a/b/c")))
+  (let* ((default-directory init-local-eshell-tests--dir)
+         (absolute (concat "cd " default-directory "c")))
+    (should (equal absolute (init-local-eshell-tests--history "cd c")))
+    (should (equal absolute (init-local-eshell-tests--history absolute)))
     (should (equal (format "cd %s" (expand-file-name "~/c"))
                    (init-local-eshell-tests--history "cd ~/c")))))
 
