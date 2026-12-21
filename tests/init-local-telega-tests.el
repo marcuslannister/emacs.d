@@ -65,7 +65,9 @@
             (let ((features (cons 'telega features)))
               (call-interactively #'telega)
               (should (equal calls '(start install))))
-          (should-not (fboundp 'telega)))))))
+          (should-not (fboundp 'telega))
+          (should-error (my/telega-install-and-start) :type 'user-error)
+          (should-not calls))))))
 
 (ert-deftest init-local-telega-sets-the-no-proxy-hook-on-macos ()
   (makunbound 'telega-before-auth-hook)

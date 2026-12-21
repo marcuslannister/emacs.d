@@ -85,18 +85,20 @@ Emacs shows a hex box.  Warn and go on when Symbola is not installed."
     (setq-local corfu-auto nil)
     (corfu-mode 1)))
 
+(defun my/telega-install-and-start ()
+  "Install Telega, then start it on macOS."
+  (interactive)
+  (unless (eq system-type 'darwin)
+    (user-error "Telega is only configured on macOS"))
+  (use-package-ensure-elpa 'telega '(t) nil)
+  (require 'telega)
+  (call-interactively #'telega))
+
 (when (eq system-type 'darwin)
   (use-package telega
     ;; Compiling the package loads Telega through its Org integration.
     :ensure nil
     :init
-    (defun my/telega-install-and-start ()
-      "Install Telega, then start it."
-      (interactive)
-      (use-package-ensure-elpa 'telega '(t) nil)
-      (unless (require 'telega nil t)
-        (user-error "Telega could not be installed"))
-      (call-interactively #'telega))
     (unless (fboundp 'telega)
       (defalias 'telega #'my/telega-install-and-start))
     :hook ((telega-before-auth . my/telega-no-proxy)
