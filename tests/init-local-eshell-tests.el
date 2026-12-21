@@ -173,7 +173,7 @@
 
 (ert-deftest init-local-eshell-eza-hook-appends-dot-on-windows-and-pipes ()
   (let ((eshell-in-pipeline-p nil)
-        (expected (eshell-parse-command "*eza" '("-l" "-snew" "--icons" "."))))
+        (expected (eshell-parse-command "*eza" '("-l" "-snew" "--icons" "--" "."))))
     ;; Windows has no pty support, so `eza' gets `.' even when `process-connection-type' is t.
     (let ((system-type 'windows-nt)
           (process-connection-type t))
@@ -184,9 +184,12 @@
                     (my/eshell-eza-named-command "eza" '("-l" "docs"))))
       (should-not (catch 'eshell-replace-command
                     (my/eshell-eza-named-command "git" '("status"))))
+      (should (equal expected
+                     (catch 'eshell-replace-command
+                       (my/eshell-eza-named-command "eza" '("-l" "-snew" "--icons" "--")))))
       ;; First stage of a pipeline still has no stdin input; later stages do.
       (let ((eshell-in-pipeline-p 'first))
-        (should (equal (eshell-parse-command "*eza" '("-l" "-snew" "--icons" "."))
+        (should (equal (eshell-parse-command "*eza" '("-l" "-snew" "--icons" "--" "."))
                        (catch 'eshell-replace-command
                          (my/eshell-eza-named-command "eza" '("-l" "-snew" "--icons"))))))
       (dolist (stage '(last t))
@@ -215,7 +218,8 @@
     (should (> count 0))))
 
 (ert-deftest init-local-eshell-l-does-not-hang-on-a-pipe ()
-  (skip-unless (executable-find "eza"))
+  (unless (executable-find "eza")
+    (ert-skip "eza is not on PATH"))
   (let ((eshell-directory-name (expand-file-name "../eshell" init-local-eshell-tests--dir))
         (eshell-history-file-name nil)
         (eshell-last-dir-ring-file-name nil)

@@ -44,6 +44,12 @@
 (unless (eq use-package-ensure-function 'use-package-ensure-elpa)
   (error "use-package checks no install outside a terminal-only session"))
 
+;; The Base's Flyspell hooks need Aspell. Keep them when the program is on PATH.
+(let ((aspell (and (executable-find "aspell") t)))
+  (dolist (hook '(org-mode-hook markdown-ts-mode-hook git-commit-setup-hook))
+    (unless (eq (and (boundp hook) (memq 'flyspell-mode (symbol-value hook)) t) aspell)
+      (error "The Flyspell entry in %S does not match Aspell availability" hook))))
+
 ;; Trailing whitespace is trimmed per mode, never on every save: that rewrites
 ;; files we only open.
 (when (memq 'delete-trailing-whitespace (default-value 'before-save-hook))
@@ -153,9 +159,10 @@
 ;; The Telegram client is for macOS only (init-local-telega.el): the Base form installed it
 ;; on every machine, and it fails to compile on Windows.  It loads on first use, so it is
 ;; not loaded now.  Only macOS sets its hook, and only macOS shows its Leisure menu entry.
-(defvar telega-before-auth-hook)
 (when (featurep 'telega)
   (error "telega is loaded at startup"))
+(when (and (eq system-type 'darwin) (not (commandp 'telega)))
+  (error "M-x telega is not available on macOS"))
 (unless (eq (and (memq 'my/telega-no-proxy (bound-and-true-p telega-before-auth-hook)) t)
             (eq system-type 'darwin))
   (error "The telega hook must be set on macOS and on no other system"))

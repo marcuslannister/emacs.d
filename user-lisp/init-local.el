@@ -25,6 +25,7 @@
     (my/tui-setup)
   (require 'init-local-case-guard)
   (require 'init-local-exec-path)
+  (require 'init-local-spell)
   (require 'init-local-whitespace)
   ;; Loading it only registers a deferred `use-package' form for Dired.
   (require 'init-local-dired)

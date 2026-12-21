@@ -96,6 +96,9 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 
 ### Fixed
 - Windows batch tests use byte code and native paths, and startup checks accept an unset Telega hook outside macOS. The scmpuff color test skips on Windows because Emacs has no pseudo-terminal there. Emacs keeps GMT+8 without changing the time zone of Windows subprocesses.
+- Eshell lists the current directory with eza on a pipe, even when `--icons` takes an optional value.
+- Without Aspell, automatic Flyspell stays off and startup warns.
+- Telega installs on first use on macOS only.
 - Math letters (`U+1D400` to `U+1D7FF`), which some people use in their names on X, show as letters and not as hex boxes (`init-local-themes.el`). The font is STIX Two Math on macOS and Segoe UI Symbol on Windows.
 - Anvil's MCP discovery reply includes the cache fields Codex 0.174.0 needs to connect to `anvil` and `emacs-eval`.
 - `C-c m` (`my/herdr-send-raw`) sends a reply line such as `• ! git status` as `! git status`, so Claude Code runs it as a bash command. It removed only the `❯` and `⏺` marks, not the `■` and `•` list bullets.
