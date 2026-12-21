@@ -32,13 +32,22 @@
                  (reverse init-local-denote-tests--keys))))
 
 (let ((root (expand-file-name ".." (file-name-directory (or load-file-name buffer-file-name)))))
-  (dolist (dir (file-expand-wildcards (expand-file-name "elpa/denote-[0-9]*" root)))
-    (add-to-list 'load-path dir)))
+  (dolist (pattern '("elpa/compat-[0-9]*" "elpa/consult-[0-9]*"
+                     "elpa/consult-denote-[0-9]*" "elpa/denote-[0-9]*"))
+    (dolist (dir (file-expand-wildcards (expand-file-name pattern root)))
+      (add-to-list 'load-path dir))))
 
+(defvar consult-denote-grep-command)
 (defvar denote-directory)
 (defvar denote-dired-directories)
 (defvar denote-dired-directories-include-subdirectories)
 (defvar denote-file-type)
+
+(ert-deftest init-local-denote-grep-uses-ripgrep ()
+  (unless (locate-library "consult-denote")
+    (error "consult-denote is not installed; run ./test-startup.sh first"))
+  (require 'consult-denote)
+  (should (eq #'consult-ripgrep consult-denote-grep-command)))
 
 (ert-deftest init-local-denote-directory-is-the-note-folder ()
   "`denote-directory' is one root, ~/org/note/, and a new note is an Org file."

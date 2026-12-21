@@ -44,6 +44,8 @@
 ;; denote-journal asks for an entry with its own prompt, which gets no preview.
 (use-package consult-denote
   :ensure t
+  :custom
+  (consult-denote-grep-command #'consult-ripgrep)
   :init
   (with-eval-after-load 'denote
     (when (fboundp 'consult-denote-mode) (consult-denote-mode 1))))
