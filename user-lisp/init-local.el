@@ -25,11 +25,7 @@
     (my/tui-setup)
   (require 'init-local-case-guard)
   (require 'init-local-exec-path)
-  ;; The Base's Ispell arguments are specific to Aspell.
-  (unless (executable-find "aspell")
-    (dolist (hook '(org-mode-hook markdown-ts-mode-hook git-commit-setup-hook))
-      (remove-hook hook #'flyspell-mode))
-    (display-warning 'init-local "Aspell is not on PATH; automatic Flyspell is off"))
+  (require 'init-local-spell)
   (require 'init-local-whitespace)
   ;; Loading it only registers a deferred `use-package' form for Dired.
   (require 'init-local-dired)

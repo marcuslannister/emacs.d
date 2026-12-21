@@ -47,7 +47,7 @@
 ;; The Base's Flyspell hooks need Aspell. Keep them when the program is on PATH.
 (let ((aspell (and (executable-find "aspell") t)))
   (dolist (hook '(org-mode-hook markdown-ts-mode-hook git-commit-setup-hook))
-    (unless (eq (and (memq 'flyspell-mode (symbol-value hook)) t) aspell)
+    (unless (eq (and (boundp hook) (memq 'flyspell-mode (symbol-value hook)) t) aspell)
       (error "The Flyspell entry in %S does not match Aspell availability" hook))))
 
 ;; Trailing whitespace is trimmed per mode, never on every save: that rewrites
