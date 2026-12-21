@@ -153,10 +153,11 @@
 ;; The Telegram client is for macOS only (init-local-telega.el): the Base form installed it
 ;; on every machine, and it fails to compile on Windows.  It loads on first use, so it is
 ;; not loaded now.  Only macOS sets its hook, and only macOS shows its Leisure menu entry.
-(defvar telega-before-auth-hook)
 (when (featurep 'telega)
   (error "telega is loaded at startup"))
-(unless (eq (and (memq 'my/telega-no-proxy telega-before-auth-hook) t)
+(when (and (eq system-type 'darwin) (not (commandp 'telega)))
+  (error "M-x telega is not available on macOS"))
+(unless (eq (and (memq 'my/telega-no-proxy (bound-and-true-p telega-before-auth-hook)) t)
             (eq system-type 'darwin))
   (error "The telega hook must be set on macOS and on no other system"))
 (unless (bound-and-true-p nn-leisure-menu-items)
