@@ -65,11 +65,12 @@
 
 (ert-deftest init-local-scmpuff-files-resolve-numbers-ranges-and-names ()
   (let ((process-environment (list "e1=/r/a.txt" "e2=/r/b c.txt" "e3=/r/d.txt"))
-        (default-directory "/w/"))
+        (default-directory (file-name-as-directory (expand-file-name temporary-file-directory))))
     (should (equal '("/r/a.txt" "/r/d.txt") (my/scmpuff--files '("1" "3"))))
     (should (equal '("/r/b c.txt" "/r/d.txt") (my/scmpuff--files '("2-3"))))
-    (should (equal '("/w/x.txt" "/r/a.txt") (my/scmpuff--files '("x.txt" "1"))))
-    (should (equal '("/w/12x") (my/scmpuff--files '("12x"))))
+    (should (equal (list (concat default-directory "x.txt") "/r/a.txt")
+                   (my/scmpuff--files '("x.txt" "1"))))
+    (should (equal (list (concat default-directory "12x")) (my/scmpuff--files '("12x"))))
     (should-error (my/scmpuff--files '("4")) :type 'user-error)))
 
 (defmacro init-local-scmpuff-tests--with-ediff-stubs (shown &rest body)
