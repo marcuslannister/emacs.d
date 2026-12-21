@@ -14,6 +14,8 @@
 (require 'init-local-tui)
 ;; Every time that Emacs shows or writes must be GMT+8 from the start.
 (require 'init-local-time-zone)
+;; The Base's mode-line hook is moved here so linked worktrees do not fail.
+(require 'init-local-mode-line)
 ;; The Base truncates long lines everywhere; prose buffers wrap at word boundaries.
 (add-hook 'org-mode-hook #'visual-line-mode)
 (add-hook 'markdown-ts-mode-hook #'visual-line-mode)

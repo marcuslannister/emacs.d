@@ -319,11 +319,13 @@ Like `colorful--colorize-match', but the prefix also carries a
 (use-package olivetti
   :custom (olivetti-mode-on-hook nil))
 
+;; emacs.d-nn: the :hook list is removed.  `nn-mode-line--vc--refresh' assumes
+;; `.git' is a directory, so package installs during `init-lang' fail in a
+;; linked worktree before `init-local' loads.  user-lisp/init-local-mode-line.el
+;; overrides the branch lookup and adds the hooks.
 (use-package nn-mode-line
   :ensure nil
   :no-require t
-  :hook
-  ((prog-mode text-mode conf-mode dired-mode) . nn-mode-line-set)
   :init
   (defconst nn-mode-line--error   (nerd-icons-codicon   "nf-cod-error"))
   (defconst nn-mode-line--warning (nerd-icons-codicon   "nf-cod-warning"))
