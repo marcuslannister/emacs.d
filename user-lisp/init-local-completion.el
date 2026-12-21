@@ -56,6 +56,19 @@ A prefix argument DIR asks for the folder to search, as in `consult-ripgrep'."
     (isearch-done nil t)
     (consult-line text)))
 
+(defun my/consult-async-min-input-cjk (wrapper)
+  "Allow short Consult async queries that contain Chinese characters.
+Wrap the async function WRAPPER returned by `consult--async-min-input' so ASCII
+queries still need `consult-async-min-input' characters, while any query with a
+Chinese character passes through as forced."
+  (lambda (sink)
+    (let ((async (funcall wrapper sink)))
+      (lambda (action)
+        (funcall async
+                 (if (and (stringp action) (string-match-p "\\cc" action))
+                     (propertize action 'consult--force t)
+                   action))))))
+
 (use-package consult
   :ensure t
   :bind (([remap switch-to-buffer] . consult-buffer)
@@ -67,7 +80,9 @@ A prefix argument DIR asks for the folder to search, as in `consult-ripgrep'."
   ;; A preview of a search or a file opens a buffer for each candidate: M-P asks for it.
   (consult-customize consult-ripgrep consult-git-grep consult-grep consult-bookmark
                      consult-recent-file consult-xref my/consult-ripgrep-at-point
-                     :preview-key "M-P"))
+                     :preview-key "M-P")
+  (advice-add 'consult--async-min-input :filter-return
+              #'my/consult-async-min-input-cjk))
 
 (my/hel-leader-bind
  "C-c ," #'consult-buffer

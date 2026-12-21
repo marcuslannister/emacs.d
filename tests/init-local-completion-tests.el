@@ -103,5 +103,23 @@
                                '("z-newer.el" "a-older.el")))))))
       (delete-directory dir t))))
 
+(ert-deftest init-local-completion-async-min-input-allows-short-chinese ()
+  (let* ((min-input
+          (lambda (sink)
+            (lambda (action)
+              (if (stringp action)
+                  (funcall sink (if (or (and (not (equal action ""))
+                                             (get-text-property 0 'consult--force action))
+                                        (>= (length action) 3))
+                                    action 'cancel))
+                (funcall sink action)))))
+         (seen nil)
+         (async (funcall (my/consult-async-min-input-cjk min-input)
+                         (lambda (action) (push action seen)))))
+    (dolist (input '("苏" "苏州" "苏a" "a" "ab" "abc" "" setup))
+      (funcall async input))
+    (should (equal '("苏" "苏州" "苏a" cancel cancel "abc" cancel setup)
+                   (nreverse seen)))))
+
 (provide 'init-local-completion-tests)
 ;;; init-local-completion-tests.el ends here
