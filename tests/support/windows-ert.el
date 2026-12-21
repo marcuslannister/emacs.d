@@ -6,3 +6,5 @@
   (load (expand-file-name "../../user-lisp/init-local-windows-native-comp.el"
                           (file-name-directory load-file-name))
         nil t))
+
+;;; windows-ert.el ends here
