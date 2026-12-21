@@ -421,6 +421,13 @@
              (memq 'my/ediff-kill-revision-buffers ediff-cleanup-hook))
   (error "Ediff setup: ediff-keep-variants is %S" ediff-keep-variants))
 
+;; grep-mode buffers wrap long lines so exported search matches stay readable.
+(with-temp-buffer
+  (grep-mode)
+  (unless (and (bound-and-true-p visual-line-mode) (not truncate-lines))
+    (error "grep-mode does not wrap lines: visual-line-mode=%S truncate-lines=%S"
+           (bound-and-true-p visual-line-mode) truncate-lines)))
+
 (when inhibit-message
   (error "inhibit-message is still set; warnings stay hidden"))
 

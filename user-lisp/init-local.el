@@ -16,9 +16,10 @@
 (require 'init-local-time-zone)
 ;; The Base's mode-line hook is moved here so linked worktrees do not fail.
 (require 'init-local-mode-line)
-;; The Base truncates long lines everywhere; prose buffers wrap at word boundaries.
+;; The Base truncates long lines everywhere; prose and grep buffers wrap at word boundaries.
 (add-hook 'org-mode-hook #'visual-line-mode)
 (add-hook 'markdown-ts-mode-hook #'visual-line-mode)
+(add-hook 'grep-mode-hook #'visual-line-mode)
 
 ;; A terminal-only session (`emacs -nw') gets Hel, the theme, and Markdown only: no
 ;; case guard, no server, no Anvil workers, and no async-installer.  See
