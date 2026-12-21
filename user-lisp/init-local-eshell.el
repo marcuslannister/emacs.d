@@ -100,7 +100,10 @@ terminal.  Without a path argument on a pipe, `eza' waits for file names on stdi
     (let ((args (mapcar #'eshell-stringify (flatten-tree args))))
       (when (my/eshell--eza-needs-dot-p args)
         (throw 'eshell-replace-command
-               (eshell-parse-command (concat "*" command) (append args '("."))))))))
+               ;; Do not let an option such as `--icons' consume the path.
+               (eshell-parse-command (concat "*" command)
+                                     (append args (if (equal (car (last args)) "--")
+                                                      '(".") '("--" ".")))))))))
 
 (defun my/eshell-setup-eza ()
   "Prevent `eza' from waiting on a pipe stdin in this Eshell buffer."
