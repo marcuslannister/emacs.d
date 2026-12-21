@@ -12,3 +12,5 @@ custom.el
 !/eshell/profile-*
 # Machine-local proofreading endpoint. Credentials stay in auth-source.
 /user-lisp/init-local-proofread-config.el
+# emacs.d-nn: project.el stores known project paths here when project-list-file is at the root.
+/projects.eld

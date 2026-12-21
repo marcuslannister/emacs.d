@@ -59,6 +59,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - `./test-startup.sh` loads the config in batch Emacs and runs the checks in `tests/startup/checks.el`. The CI workflow runs it on macOS (GUI build) and Windows, and a second time on the installed state, but GitHub Actions is off for this repository.
 
 ### Changed
+- Git ignores `/projects.eld` at the repository root (`.gitignore`), where `project.el` writes known project paths.
 - Long lines wrap at word boundaries in `grep-mode` buffers (`visual-line-mode`, `init-local.el`), so exported search results stay readable without horizontal scrolling.
 - `SPC d g` (`consult-denote-grep`) now uses `consult-ripgrep` instead of `consult-grep` (`init-local-denote.el`).
 - The glossary is now `GLOSSARY.md`, not `CONTEXT.md`, the current name that the agent skills use. `AGENTS.md` and the `elisp-reviewer` agent name the new file.
