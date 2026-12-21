@@ -11,9 +11,9 @@
 
 (let ((tz (getenv "TZ")))
   (set-time-zone-rule my/time-zone)
-  ;; Windows also changes the TZ entry that child processes inherit.
+  ;; On Windows, restore the inherited TZ without resetting the Emacs clock.
   (unless (equal tz (getenv "TZ"))
-    (setenv "TZ" tz)))
+    (setq process-environment (setenv-internal process-environment "TZ" tz t))))
 
 (provide 'init-local-time-zone)
 ;;; init-local-time-zone.el ends here
