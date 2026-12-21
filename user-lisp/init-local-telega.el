@@ -2,8 +2,8 @@
 ;;; Commentary:
 ;; The Base form of telega is removed (init-www.el): `use-package-always-ensure' made it
 ;; install telega on every machine, and telega does not compile on Windows.  This module
-;; brings it back for macOS only.  `:if' skips the whole form, the install included, so no
-;; other system installs, hooks, or loads telega.  Telega loads on the first `M-x telega'.
+;; brings it back for macOS only.  The first `M-x telega' installs the package if needed
+;; and loads it.
 ;;
 ;; telega-server needs TDLib 1.8.66 or newer.  nix-config links it to ~/.local/share/tdlib on
 ;; the Apple silicon Macs (nixpkgs-unstable; the Intel Mac has none).  With TDLib in place,
@@ -85,31 +85,45 @@ Emacs shows a hex box.  Warn and go on when Symbola is not installed."
     (setq-local corfu-auto nil)
     (corfu-mode 1)))
 
-(use-package telega
-  :if (eq system-type 'darwin)
-  :hook ((telega-before-auth . my/telega-no-proxy)
-         (telega-chat-mode . telega-completions-setup-capf)
-         (telega-chat-mode . my/telega-chat-popup-setup))
-  :custom
-  (telega-server-libs-prefix "~/.local/share/tdlib")
-  (telega-msg-save-dir "~/Downloads")
-  (telega-translate-to-language-by-default "zh")
-  :config
-  (my/telega-symbol-font-setup)
-  (my/telega-display-setup)
-  (my/telega-hel-setup)
-  (defun my/telega-redraw-for-theme (_theme)
-    "Rebuild the root view and chat text that contains literal theme colors."
-    (telega-root-view--redisplay)
-    (dolist (chat (telega-chat-buffers))
-      (when (buffer-live-p chat)
-        (with-current-buffer chat
-          (when telega-chatbuf--ewoc
-            (with-telega-buffer-modify
-              (telega-save-cursor
-                (telega-chatbuf--footer-update)
-                (ewoc-refresh telega-chatbuf--ewoc))))))))
-  (add-hook 'enable-theme-functions #'my/telega-redraw-for-theme))
+(defun my/telega-install-and-start ()
+  "Install Telega, then start it on macOS."
+  (interactive)
+  (unless (eq system-type 'darwin)
+    (user-error "Telega is only configured on macOS"))
+  (use-package-ensure-elpa 'telega '(t) nil)
+  (require 'telega)
+  (call-interactively #'telega))
+
+(when (eq system-type 'darwin)
+  (use-package telega
+    ;; Compiling the package loads Telega through its Org integration.
+    :ensure nil
+    :init
+    (unless (fboundp 'telega)
+      (defalias 'telega #'my/telega-install-and-start))
+    :hook ((telega-before-auth . my/telega-no-proxy)
+           (telega-chat-mode . telega-completions-setup-capf)
+           (telega-chat-mode . my/telega-chat-popup-setup))
+    :custom
+    (telega-server-libs-prefix "~/.local/share/tdlib")
+    (telega-msg-save-dir "~/Downloads")
+    (telega-translate-to-language-by-default "zh")
+    :config
+    (my/telega-symbol-font-setup)
+    (my/telega-display-setup)
+    (my/telega-hel-setup)
+    (defun my/telega-redraw-for-theme (_theme)
+      "Rebuild the root view and chat text that contains literal theme colors."
+      (telega-root-view--redisplay)
+      (dolist (chat (telega-chat-buffers))
+        (when (buffer-live-p chat)
+          (with-current-buffer chat
+            (when telega-chatbuf--ewoc
+              (with-telega-buffer-modify
+                (telega-save-cursor
+                  (telega-chatbuf--footer-update)
+                  (ewoc-refresh telega-chatbuf--ewoc))))))))
+    (add-hook 'enable-theme-functions #'my/telega-redraw-for-theme)))
 
 (provide 'init-local-telega)
 ;;; init-local-telega.el ends here
