@@ -66,7 +66,8 @@
                  journelly-denote-preview
                  journelly-denote-preview-all
                  journelly-denote-preview-existing-links
-                 journelly-denote-convert-existing-links))
+                 journelly-denote-convert-existing-links
+                 journelly-denote-set-web-link-title))
     (should (autoloadp (symbol-function sym)))))
 
 (defun init-local-denote-journal-tests--new-line (text)

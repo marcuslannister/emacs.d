@@ -307,6 +307,7 @@ entry or a Notes Inbox file with unsaved changes is a `user-error'."
 (autoload 'journelly-denote-preview-all "journelly-denote" nil t)
 (autoload 'journelly-denote-preview-existing-links "journelly-denote" nil t)
 (autoload 'journelly-denote-convert-existing-links "journelly-denote" nil t)
+(autoload 'journelly-denote-set-web-link-title "journelly-denote" nil t)
 (declare-function journelly-denote--rewrite-web-links-in-line "journelly-denote")
 
 (defun my/journelly-convert-line-links ()
