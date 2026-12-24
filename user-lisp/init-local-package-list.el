@@ -44,12 +44,12 @@
                          :main "org-gtd.el")
 
 ;; Herdr: control the Herdr agent multiplexer from Emacs.  The repository has no
-;; tags, so the pin is the commit of 2026-10-11 ("Keep polling through a server
-;; outage ...").  It requires ghostel when it loads.  Move the commit deliberately,
-;; and re-check `my/herdr-send-raw' in init-local-emacs-herdr.el, which uses private
-;; helpers of the package.
+;; tags, so the pin is the commit of 2026-12-05 ("Put agents as buffers first ...";
+;; brings in the transient :class fix for `herdr-menu').  It requires ghostel when
+;; it loads.  Move the commit deliberately, and re-check `my/herdr-send-raw' in
+;; init-local-emacs-herdr.el, which uses private helpers of the package.
 (async-installer-git-add "https://github.com/baongoc124/emacs-herdr.git"
-                         :commit "e2ea72948207dda981b41f57f6e7a438393e0c7d"
+                         :commit "c2f4757d27decb3df93c81b066185f100150bd8a"
                          :main "herdr.el")
 
 ;; Incremental read-only sync from iCloud Journelly.org into Denote Journal.
