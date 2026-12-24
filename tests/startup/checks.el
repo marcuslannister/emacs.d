@@ -87,9 +87,11 @@
 (unless (advice-member-p 'my/gtd--organize-newest-first 'org-gtd-organize--call)
   (error "The org-gtd settings were not applied"))
 ;; Every state that org-gtd sets must be a valid Org state, or organizing a Project
-;; fails with "State `NEXT' not valid in this file".
+;; fails with "State `NEXT' not valid in this file".  Flyspell hook membership is
+;; already checked above; skip it here so macOS does not spawn Aspell in a temp buffer.
 (with-temp-buffer
-  (org-mode)
+  (let ((org-mode-hook (remq 'flyspell-mode org-mode-hook)))
+    (org-mode))
   (dolist (state '("TODO" "NEXT" "WAIT" "DONE" "CNCL"))
     (unless (member state org-todo-keywords-1)
       (error "Org does not know the org-gtd state %s: %S" state org-todo-keywords-1))))
@@ -114,9 +116,16 @@
 ;; the terminal or the download of the native module.  The Base adds to
 ;; `project-switch-commands' when Ghostel loads, so this fails if `project' is not
 ;; loaded by then: the first M-x ghostel in a fresh session would show no prompt.
-(condition-case err
-    (require 'ghostel)
-  (error (error "Loading ghostel fails: %S" err)))
+;; Satisfy `tramp' only for this require: Ghostel does not call TRAMP at load time,
+;; and skipping it saves ~220 ms on Windows.
+(let ((had-tramp (featurep 'tramp)))
+  (unwind-protect
+      (progn
+        (unless had-tramp (push 'tramp features))
+        (condition-case err
+            (require 'ghostel)
+          (error (error "Loading ghostel fails: %S" err))))
+    (unless had-tramp (setq features (delq 'tramp features)))))
 (unless (advice-member-p 'my/ghostel-bind-terminal-keys 'ghostel--rebuild-semi-char-keymap)
   (error "The Local Ghostel setup did not run when Ghostel loaded"))
 
@@ -222,11 +231,18 @@
 (unless (and (bound-and-true-p which-key-mode) (= which-key-idle-delay 1.5))
   (error "Which-Key is not active with the Earlier configuration's delay"))
 ;; magit-fast keeps fixed Catppuccin colors in its own default, which are unreadable on the light
-;; Modus theme.  The Local layer must have replaced them with theme faces.
-(when (require 'magit-fast nil t)
-  (dolist (entry magit-fast-status-alist)
-    (when (and (consp (cddr entry)) (plist-get (cddr entry) :foreground))
-      (error "The Magit status label %S still has a fixed color" (cadr entry)))))
+;; Modus theme.  The Local layer must have replaced them with theme faces.  Satisfy `magit' only
+;; while requiring `magit-fast': magit-fast does not call Magit at load time, and skipping Magit
+;; avoids loading 46 files and 6 git subprocesses (~1 s on Windows).
+(let ((had-magit (featurep 'magit)))
+  (unwind-protect
+      (progn
+        (unless had-magit (push 'magit features))
+        (when (require 'magit-fast nil t)
+          (dolist (entry magit-fast-status-alist)
+            (when (and (consp (cddr entry)) (plist-get (cddr entry) :foreground))
+              (error "The Magit status label %S still has a fixed color" (cadr entry))))))
+    (unless had-magit (setq features (delq 'magit features)))))
 ;; Eshell is a prompt: it must start in Insert state, or the letters of a command are
 ;; Normal-state commands and `ls' RET does nothing.
 (unless (eq 'insert (hel-initial-state-for-mode 'eshell-mode t))
@@ -298,8 +314,10 @@
           (string-search "--group-directories-first" dired-listing-switches))
   (error "Dired still groups directories first: %S %S"
          ls-lisp-dirs-first dired-listing-switches))
-(let ((buf (dired-noselect temporary-file-directory)))
+(let* ((dir (make-temp-file "emacs-dired-check-" t))
+       (buf (dired-noselect dir)))
   (unless (bufferp buf)
+    (delete-directory dir t)
     (error "dired-noselect returned %S: does %S accept the switches %S?"
            buf insert-directory-program dired-listing-switches))
   (unwind-protect
@@ -314,7 +332,8 @@
           (hel-update-cursor)
           (unless (eq cursor-type 'box)
             (error "Dired cursor is not a block: %S" cursor-type))))
-    (when (buffer-live-p buf) (kill-buffer buf))))
+    (when (buffer-live-p buf) (kill-buffer buf))
+    (delete-directory dir t)))
 
 ;; The calendar moves with h j k l, and RET opens the journal entry, as F does.
 (with-temp-buffer
