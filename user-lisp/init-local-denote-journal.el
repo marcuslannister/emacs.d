@@ -96,7 +96,7 @@ Return the file name.  A shell can call it through `emacsclient -e'."
 
 (defun my/denote-journal--require-saved (buffer)
   "Signal a `user-error' when BUFFER has unsaved changes.
-The link commands save a Journal entry and the Notes Inbox file.  They must
+The link commands save a Journal entry and the Notes file.  They must
 not save edits that the user did not make with them."
   (when (buffer-modified-p buffer)
     (user-error "Save %s first" (buffer-name buffer))))
@@ -243,25 +243,26 @@ journal entry already has the copy."
       (delete-region start end)
       (save-buffer))))
 
-(defun my/denote-journal--inbox-end ()
-  "Return the end of the `* Inbox' subtree in the current buffer.
-Signal a `user-error' when there is no such heading."
+(defun my/denote-journal--today-top ()
+  "Return the position of the first child of `* Today' in the current buffer.
+Body text of the heading stays above it.  Signal a `user-error' when there is
+no such heading."
   (save-excursion
     (save-restriction
       (widen)
       (goto-char (point-min))
-      ;; Not `org-find-exact-headline-in-buffer': it finds an `Inbox' of any level.
+      ;; Not `org-find-exact-headline-in-buffer': it finds a `Today' of any level.
       (let ((case-fold-search nil))
-        (unless (re-search-forward "^\\* Inbox\\(?:[ \t]+:[[:alnum:]_@#%:]+:\\)?[ \t]*$" nil t)
-          (user-error "No `* Inbox' heading in %s" (buffer-name))))
-      (org-end-of-subtree t t)
+        (unless (re-search-forward "^\\* Today\\(?:[ \t]+:[[:alnum:]_@#%:]+:\\)?[ \t]*$" nil t)
+          (user-error "No `* Today' heading in %s" (buffer-name))))
+      (outline-next-heading)
       (point))))
 
-(defun my/denote-journal-heading-to-inbox ()
-  "Add a link to the Journal heading at point to the end of the Notes Inbox.
+(defun my/denote-journal-heading-to-today ()
+  "Add a link to the Journal heading at point to the top of Notes Today.
 The link is a level-2 heading in the file of `my/append-review-file', which
 this command saves.  Point and window stay in the Journal entry.  A Journal
-entry or a Notes Inbox file with unsaved changes is a `user-error'."
+entry or a Notes file with unsaved changes is a `user-error'."
   (interactive)
   (require 'denote-journal)
   (unless (and buffer-file-name (derived-mode-p 'org-mode)
@@ -269,19 +270,19 @@ entry or a Notes Inbox file with unsaved changes is a `user-error'."
     (user-error "Not in a Journal entry"))
   (when (org-before-first-heading-p)
     (user-error "Point is not under a Journal heading"))
-  (let ((inbox (find-file-noselect (my/append-review--path))))
-    (my/denote-journal--require-saved inbox)
+  (let ((notes (find-file-noselect (my/append-review--path))))
+    (my/denote-journal--require-saved notes)
     ;; Check the heading now, so that a missing one changes no file.
-    (with-current-buffer inbox (my/denote-journal--inbox-end))
+    (with-current-buffer notes (my/denote-journal--today-top))
     (let ((link (save-excursion
                   (org-back-to-heading t)
                   (my/denote-journal--save-id-and-link))))
-      (with-current-buffer inbox
+      (with-current-buffer notes
         (save-excursion
           (save-restriction
             (widen)
-            ;; Look for the end again: saving the Journal entry can run hooks.
-            (goto-char (my/denote-journal--inbox-end))
+            ;; Look for the top again: saving the Journal entry can run hooks.
+            (goto-char (my/denote-journal--today-top))
             (unless (bolp)
               (insert "\n"))
             (insert "** " link "\n")))
@@ -331,7 +332,7 @@ Signal a `user-error', and change nothing, when no URL gets a title."
  "C-c j l" #'denote-journal-link-or-create-entry
  "C-c j c" #'my/denote-journal-capture
  "C-c j h" #'my/denote-journal-link-heading
- "C-c j t" #'my/denote-journal-heading-to-inbox
+ "C-c j t" #'my/denote-journal-heading-to-today
  "C-c j m" #'my/denote-journal-move-subtree
  "C-c j u" #'my/journelly-convert-line-links)
 

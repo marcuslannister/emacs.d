@@ -24,7 +24,7 @@
   (while args
     (push (cons (pop args) (pop args)) init-local-denote-journal-tests--keys)))
 
-;; The Notes Inbox path comes from the append-review module, and the Denote folder from the
+;; The Notes Today path comes from the append-review module, and the Denote folder from the
 ;; denote module.  Load them for real, and forget the keys that they bind: the key test below
 ;; lists only the keys of the journal module.
 (let ((use-package-always-defer t)
@@ -52,14 +52,14 @@
                    ("C-c j l" . denote-journal-link-or-create-entry)
                    ("C-c j c" . my/denote-journal-capture)
                    ("C-c j h" . my/denote-journal-link-heading)
-                   ("C-c j t" . my/denote-journal-heading-to-inbox)
+                   ("C-c j t" . my/denote-journal-heading-to-today)
                    ("C-c j m" . my/denote-journal-move-subtree)
                    ("C-c j u" . my/journelly-convert-line-links))
                  (reverse init-local-denote-journal-tests--keys)))
   (should (commandp #'my/denote-journal-new-line))
   (should (commandp #'my/denote-journal-capture))
   (should (commandp #'my/denote-journal-link-heading))
-  (should (commandp #'my/denote-journal-heading-to-inbox))
+  (should (commandp #'my/denote-journal-heading-to-today))
   (should (equal journelly-denote-source-file my/journelly-file))
   (dolist (sym '(journelly-denote-sync
                  journelly-denote-sync-all
@@ -247,11 +247,11 @@ Bind JOURNAL to the file of the entry, which holds `* a', and SOURCE to the file
   "A Journal entry: one heading with a CUSTOM_ID and two without.")
 
 (defmacro init-local-denote-journal-tests--with-files (vars &rest body)
-  "Run BODY with temp files for the Journal entry and the Notes Inbox.
-VARS is (DIR ENTRY INBOX): bind DIR to a temp Journal directory, ENTRY to the file of
-the Journal entry for 2026-12-07 in it, and INBOX to a Notes Inbox file with one item.
+  "Run BODY with temp files for the Journal entry and the Notes Today.
+VARS is (DIR ENTRY TODAY): bind DIR to a temp Journal directory, ENTRY to the file of
+the Journal entry for 2026-12-07 in it, and TODAY to a Notes Today file with one item.
 The Denote root is the parent of DIR.  `denote-journal-directory' points at DIR, and
-`org-directory' and `my/append-review-file' at the Notes Inbox."
+`org-directory' and `my/append-review-file' at the Notes Today."
   (declare (indent 1))
   (let ((root (make-symbol "root")))
     `(let* ((,root (make-temp-file "journal-links" t))
@@ -267,7 +267,7 @@ The Denote root is the parent of DIR.  `denote-journal-directory' points at DIR,
        (require 'denote-journal)
        (make-directory ,(nth 0 vars))
        (write-region init-local-denote-journal-tests--entry nil ,(nth 1 vars) nil 'quiet)
-       (write-region "* Inbox\n** old item\n* Projects\n" nil ,(nth 2 vars) nil 'quiet)
+       (write-region "* Today\n** old item\n* Projects\n" nil ,(nth 2 vars) nil 'quiet)
        (unwind-protect
            (let ((denote-directory ,root)
                  (denote-journal-directory ,(nth 0 vars)))
@@ -408,23 +408,23 @@ text from the start of the line to point, and whether point is at the end of the
     (with-temp-buffer
       (should-error (my/denote-journal-link-heading "2026-12-07") :type 'user-error))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-appends-under-the-inbox ()
+(ert-deftest init-local-denote-journal-heading-to-today-prepends-under-today ()
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
     (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
       (let ((buffer (current-buffer))
             (window-buffer (window-buffer))
             (point (point)))
-        (my/denote-journal-heading-to-inbox)
+        (my/denote-journal-heading-to-today)
         ;; Point, buffer, and window stay.
         (should (eq buffer (current-buffer)))
         (should (eq window-buffer (window-buffer)))
         (should (= point (point)))
         (should (looking-at "\\* 09:00 morning"))
-        ;; The Notes Inbox file has the level-2 heading at the end of `* Inbox', and is saved.
+        ;; The Notes Today file has the level-2 heading at the top of `* Today', and is saved.
         (should (string-match
-                 (concat "\\`\\* Inbox\n\\*\\* old item\n"
+                 (concat "\\`\\* Today\n"
                          "\\*\\* \\[\\[denote:20261207T090000::#\\(h:[^]]+\\)\\]"
-                         "\\[2026-12-07 09:00 morning\\]\\]\n\\* Projects\n\\'")
+                         "\\[2026-12-07 09:00 morning\\]\\]\n\\*\\* old item\n\\* Projects\n\\'")
                  (init-local-denote-journal-tests--file-text inbox)))
         (should (equal (match-string 1 (init-local-denote-journal-tests--file-text inbox))
                        (org-entry-get nil "CUSTOM_ID")))
@@ -432,33 +432,33 @@ text from the start of the line to point, and whether point is at the end of the
         (should (equal entry (denote-get-path-by-id "20261207T090000")))
         (should-not (buffer-modified-p (get-file-buffer inbox)))))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-works-from-the-heading-body ()
+(ert-deftest init-local-denote-journal-heading-to-today-works-from-the-heading-body ()
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
     (init-local-denote-journal-tests--at-heading entry "^body"
-      (my/denote-journal-heading-to-inbox)
+      (my/denote-journal-heading-to-today)
       ;; Point stays on the same text, although the entry has a new drawer above it.
       (should (looking-at "body"))
-      (should (string-match-p "09:00 morning\\]\\]\n\\* Projects"
+      (should (string-match-p "09:00 morning\\]\\]\n\\*\\* old item"
                               (init-local-denote-journal-tests--file-text inbox))))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-signals-user-errors ()
+(ert-deftest init-local-denote-journal-heading-to-today-signals-user-errors ()
   (init-local-denote-journal-tests--with-files (dir entry inbox)
     ;; An Org file that is not a Journal entry.
     (let ((other (expand-file-name "other.org" dir)))
       (write-region "* a\n" nil other nil 'quiet)
       (with-current-buffer (find-file-noselect other)
-        (should-error (my/denote-journal-heading-to-inbox) :type 'user-error)))
+        (should-error (my/denote-journal-heading-to-today) :type 'user-error)))
     ;; Point is before the first heading.
     (with-current-buffer (find-file-noselect entry)
       (goto-char (point-min))
       (insert "intro\n")
       (set-buffer-modified-p nil)
       (goto-char (point-min))
-      (should-error (my/denote-journal-heading-to-inbox) :type 'user-error))
-    ;; The Notes Inbox has no `* Inbox' heading: no link, and no CUSTOM_ID in the entry.
+      (should-error (my/denote-journal-heading-to-today) :type 'user-error))
+    ;; The Notes Today has no `* Today' heading: no link, and no CUSTOM_ID in the entry.
     (write-region "* Projects\n" nil inbox nil 'quiet)
     (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-      (should-error (my/denote-journal-heading-to-inbox) :type 'user-error)
+      (should-error (my/denote-journal-heading-to-today) :type 'user-error)
       (should-not (org-entry-get nil "CUSTOM_ID")))
     (should (equal "* Projects\n" (init-local-denote-journal-tests--file-text inbox)))))
 
@@ -518,7 +518,7 @@ text from the start of the line to point, and whether point is at the end of the
                          "[^]]+\\]\\[2026-12-07 09:30 sub\\]\\]\n\\* Next\n\\'")
                  (buffer-string)))))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-does-not-save-unsaved-edits ()
+(ert-deftest init-local-denote-journal-heading-to-today-does-not-save-unsaved-edits ()
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
     (let ((entry-disk (init-local-denote-journal-tests--file-text entry))
           (inbox-disk (init-local-denote-journal-tests--file-text inbox))
@@ -526,60 +526,60 @@ text from the start of the line to point, and whether point is at the end of the
       ;; An ID that only the buffer of the entry has.
       (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
         (org-entry-put nil "CUSTOM_ID" "h:only-in-the-buffer")
-        (should-error (my/denote-journal-heading-to-inbox) :type 'user-error)
+        (should-error (my/denote-journal-heading-to-today) :type 'user-error)
         (should (buffer-modified-p))
         (revert-buffer t t))
-      ;; A draft in the Notes Inbox buffer.
+      ;; A draft in the Notes Today buffer.
       (with-current-buffer notes
         (goto-char (point-max))
         (insert "* Draft\n"))
       (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-        (should-error (my/denote-journal-heading-to-inbox) :type 'user-error)
+        (should-error (my/denote-journal-heading-to-today) :type 'user-error)
         (should-not (buffer-modified-p)))
       (should (buffer-modified-p notes))
       (should (equal entry-disk (init-local-denote-journal-tests--file-text entry)))
       (should (equal inbox-disk (init-local-denote-journal-tests--file-text inbox))))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-finds-the-end-after-saving-the-entry ()
+(ert-deftest init-local-denote-journal-heading-to-today-finds-the-top-after-saving-the-entry ()
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
     (let ((notes (find-file-noselect inbox)))
       (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-        ;; A hook of the entry adds a heading above `* Inbox' while the entry is saved.
+        ;; A hook of the entry adds a heading above `* Today' while the entry is saved.
         (add-hook 'after-save-hook
                   (lambda ()
                     (with-current-buffer notes
                       (save-excursion (goto-char (point-min)) (insert "* Hook heading\n"))))
                   nil t)
-        (my/denote-journal-heading-to-inbox))
+        (my/denote-journal-heading-to-today))
       (should (string-match-p
-               (concat "\\`\\* Hook heading\n\\* Inbox\n\\*\\* old item\n"
+               (concat "\\`\\* Hook heading\n\\* Today\n"
                        "\\*\\* \\[\\[denote:20261207T090000::#h:[^]]+\\]"
-                       "\\[2026-12-07 09:00 morning\\]\\]\n\\* Projects\n\\'")
+                       "\\[2026-12-07 09:00 morning\\]\\]\n\\*\\* old item\n\\* Projects\n\\'")
                (init-local-denote-journal-tests--file-text inbox))))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-matches-the-inbox-name-with-case ()
+(ert-deftest init-local-denote-journal-heading-to-today-matches-the-today-name-with-case ()
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
-    (write-region "* INBOX\n* Else\n* Inbox\n** old\n" nil inbox nil 'quiet)
+    (write-region "* TODAY\n* Else\n* Today\n** old\n" nil inbox nil 'quiet)
     (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-      (my/denote-journal-heading-to-inbox))
-    (should (string-match-p "\\`\\* INBOX\n\\* Else\n\\* Inbox\n\\*\\* old\n\\*\\* \\[\\[denote:"
+      (my/denote-journal-heading-to-today))
+    (should (string-match-p "\\`\\* TODAY\n\\* Else\n\\* Today\n\\*\\* \\[\\[denote:"
                             (init-local-denote-journal-tests--file-text inbox))))
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
-    (write-region "* inbox\n" nil inbox nil 'quiet)
+    (write-region "* today\n" nil inbox nil 'quiet)
     (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-      (should-error (my/denote-journal-heading-to-inbox) :type 'user-error))
-    (should (equal "* inbox\n" (init-local-denote-journal-tests--file-text inbox)))))
+      (should-error (my/denote-journal-heading-to-today) :type 'user-error))
+    (should (equal "* today\n" (init-local-denote-journal-tests--file-text inbox)))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-uses-the-append-review-file ()
+(ert-deftest init-local-denote-journal-heading-to-today-uses-the-append-review-file ()
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
     (let ((other (expand-file-name "other.org" org-directory))
           (my/append-review-file "other.org"))
-      (write-region "* Inbox\n" nil other nil 'quiet)
+      (write-region "* Today\n" nil other nil 'quiet)
       (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-        (my/denote-journal-heading-to-inbox))
-      (should (string-match-p "\\`\\* Inbox\n\\*\\* \\[\\[denote:"
+        (my/denote-journal-heading-to-today))
+      (should (string-match-p "\\`\\* Today\n\\*\\* \\[\\[denote:"
                               (init-local-denote-journal-tests--file-text other)))
-      (should (equal "* Inbox\n** old item\n* Projects\n"
+      (should (equal "* Today\n** old item\n* Projects\n"
                      (init-local-denote-journal-tests--file-text inbox))))))
 
 (ert-deftest init-local-denote-journal-link-heading-ignores-a-date-in-a-title ()
@@ -609,25 +609,25 @@ text from the start of the line to point, and whether point is at the end of the
                                       "* Top\n" "Top" "2026-12-07")))))
       (should (eq 'daily interval)))))
 
-(ert-deftest init-local-denote-journal-heading-to-inbox-ignores-a-nested-inbox ()
+(ert-deftest init-local-denote-journal-heading-to-today-ignores-a-nested-today ()
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
-    (write-region "* Projects\n** Inbox\n** Tasks\n* Inbox :tag:\n** Good\n* Last\n"
+    (write-region "* Projects\n** Today\n** Tasks\n* Today :tag:\n** Good\n* Last\n"
                   nil inbox nil 'quiet)
     (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-      (my/denote-journal-heading-to-inbox))
-    ;; The link goes to the end of the level-1 `* Inbox' (it has a tag), not into Projects.
+      (my/denote-journal-heading-to-today))
+    ;; The link goes to the top of the level-1 `* Today' (it has a tag), not into Projects.
     (should (string-match-p
-             (concat "\\`\\* Projects\n\\*\\* Inbox\n\\*\\* Tasks\n\\* Inbox :tag:\n\\*\\* Good\n"
+             (concat "\\`\\* Projects\n\\*\\* Today\n\\*\\* Tasks\n\\* Today :tag:\n"
                      "\\*\\* \\[\\[denote:20261207T090000::#h:[^]]+\\]"
-                     "\\[2026-12-07 09:00 morning\\]\\]\n\\* Last\n\\'")
+                     "\\[2026-12-07 09:00 morning\\]\\]\n\\*\\* Good\n\\* Last\n\\'")
              (init-local-denote-journal-tests--file-text inbox))))
   (init-local-denote-journal-tests--with-files (_dir entry inbox)
-    ;; A nested `Inbox' alone is no Notes Inbox.
-    (write-region "* Projects\n** Inbox\n" nil inbox nil 'quiet)
+    ;; A nested `Today' alone is no Notes Today.
+    (write-region "* Projects\n** Today\n" nil inbox nil 'quiet)
     (init-local-denote-journal-tests--at-heading entry "^\\* 09:00"
-      (should-error (my/denote-journal-heading-to-inbox) :type 'user-error)
+      (should-error (my/denote-journal-heading-to-today) :type 'user-error)
       (should-not (org-entry-get nil "CUSTOM_ID")))
-    (should (equal "* Projects\n** Inbox\n" (init-local-denote-journal-tests--file-text inbox)))))
+    (should (equal "* Projects\n** Today\n" (init-local-denote-journal-tests--file-text inbox)))))
 
 ;;; The commands, with the journal below the Denote root
 

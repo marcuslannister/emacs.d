@@ -52,6 +52,10 @@ _Avoid_: Journal note, daily note
 One timed heading in a Journal entry. It is the smallest part of the journal that a link can point to.
 _Avoid_: Journal line, journal item
 
+**Notes Today**:
+The `* Today` heading in `~/org/notes.org`. It holds the notes for the current work, newest first.
+_Avoid_: Today (without a qualifier)
+
 **Notes Inbox**:
 The `* Inbox` heading in `~/org/notes.org`. It collects links and ideas for the to-do list. It is not the org-gtd inbox.
 _Avoid_: Inbox (without a qualifier), GTD inbox
