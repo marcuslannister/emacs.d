@@ -19,8 +19,8 @@ This repository is a fork of `zHaOdANiuu/.emacs.d` (the Base). The user's own mo
 - Do not copy code from the Purcell-derived files of the earlier configuration. This fork is GPL-3.0. Write the same idea again in your own words.
 
 ## Build, Test, and Development Commands
-- `./test-startup.sh`: loads the config in batch Emacs, in the order of `startup.el`. It runs the startup hooks and the Base's deferred hooks, then prints the startup warnings. `EMACS=/path/to/emacs ./test-startup.sh` uses another binary. The checks that run after startup live in `tests/startup/checks.el`, not in the script: a subfolder, so the CI loop over `tests/*.el` does not run it as an ERT file. Add a new startup check there.
-- `emacs -Q --batch -l tests/<file>.el -f ert-run-tests-batch-and-exit`: run one ERT file. A module brings its tests in the same commit. A test that needs an installed package (the `async-installer` tests) reads it from `elpa/`, so run `./test-startup.sh` first.
+- `./test-startup.sh`: runs the `U+00A0` source scan, loads the config in batch Emacs in the order of `startup.el` (running the startup hooks, the Base's deferred hooks, and `tests/startup/checks.el`, and printing `*Warnings*`), and runs every `tests/*.el` ERT file in parallel through `tests/runner.py`. Pass `--startup-only` to run only the startup smoke test, or pass one or more `tests/<file>.el` paths to run only those ERT files. `EMACS=/path/to/emacs ./test-startup.sh` uses another binary. The post-startup checks live in `tests/startup/checks.el`, a subfolder so `tests/*.el` does not pick it up as an ERT file. Add a new startup check there.
+- `emacs -Q --batch -l tests/<file>.el -f ert-run-tests-batch-and-exit`: run one ERT file directly. A module brings its tests in the same commit. A test that needs an installed package (the `async-installer` tests) reads it from `elpa/`, so run `./test-startup.sh --startup-only` first on a fresh checkout.
 - A test that stubs a function with `cl-letf` must load that function's file first. `display-warning` and `package-vc-install` start as autoloads, and their first call replaces the stub.
 - Run only one Emacs with this configuration. A terminal-only `emacs -nw` is the exception: `init-local-tui.el` starts no server and no Anvil workers. A second process takes the same server name and the same Anvil worker names, and it breaks the first one. Test a change in batch Emacs (`./test-startup.sh`, the ERT files), not in a second GUI Emacs. Never load fork files into an Emacs session that runs another configuration.
 - A plain `emacs --batch --init-directory DIR` does not load the init files. Use `./test-startup.sh`.
@@ -44,7 +44,7 @@ This repository is a fork of `zHaOdANiuu/.emacs.d` (the Base). The user's own mo
 - A module that needs a tool, file, or folder from this machine (`rg`, `herdr`, `~/github/...`) must skip itself and call `display-warning`. It must never stop startup.
 
 ## Testing
-- Run `./test-startup.sh` before every commit. CI is off: the user disabled GitHub Actions for this repository, so local runs are the only tests. Run each `tests/*.el` file too, and say in your report that Windows is not tested. The workflow stays in `.github/workflows/test.yml` (macOS and Windows, GUI builds of Emacs 31.1).
+- Run `./test-startup.sh` before every commit (it runs both startup checks and all `tests/*.el` ERT suites in parallel). CI is off: the user disabled GitHub Actions for this repository, so local runs are the only tests. Say in your report when Windows is not tested. The workflow stays in `.github/workflows/test.yml` (macOS and Windows, GUI builds of Emacs 31.1).
 - The Base sets `inhibit-message` at startup, so a warning is quiet until `window-setup-hook` runs. `./test-startup.sh` runs that hook and prints `*Warnings*`. Read that output.
 - The test skips `kill-emacs-hook`, so a run does not overwrite the history files in `var/`.
 

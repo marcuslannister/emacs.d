@@ -59,6 +59,7 @@ Notable changes to this fork of `zHaOdANiuu/.emacs.d`, newest first inside each 
 - `./test-startup.sh` loads the config in batch Emacs and runs the checks in `tests/startup/checks.el`. The CI workflow runs it on macOS (GUI build) and Windows, and a second time on the installed state, but GitHub Actions is off for this repository.
 
 ### Changed
+- `./test-startup.sh` now delegates to a parallel Python 3 runner (`tests/runner.py`) that scans for literal `U+00A0` in Python and runs the startup smoke test together with all `tests/*.el` ERT suites in parallel (`--startup-only` runs only startup; `--profile` or `TEST_PROFILE=1` prints timings). `tests/startup/checks.el` avoids loading transitive `magit` and `tramp` during the `magit-fast` and `ghostel` checks, uses an empty temp directory for Dired, and skips `flyspell-mode` in the temp-buffer `org-mode` TODO-keyword check.
 - `emacs-herdr` is pinned at `c2f4757` (`init-local-package-list.el`), which silences the transient `:class` byte-compile warning in `herdr-menu`.
 - Git ignores `/projects.eld` at the repository root (`.gitignore`), where `project.el` writes known project paths.
 - Long lines wrap at word boundaries in `grep-mode` buffers (`visual-line-mode`, `init-local.el`), so exported search results stay readable without horizontal scrolling.
